@@ -1,0 +1,36 @@
+{
+  "name": "Lucira Jewelry",
+  "short_name": "Lucira",
+  "description": "India's Best Lab Grown Diamond Jewellery Brand",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#5a413f",
+  "theme_color": "#5a413f",
+  "gcm_sender_id": "482941778795",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

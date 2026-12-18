@@ -1,0 +1,1121 @@
+:root {
+  --blog-primary: #a05a64;
+  --blog-text-dark: #1a1a1a;
+  --blog-text-light: #666;
+  --blog-border: #e6e6e6;
+}
+
+.lucira-blogs {
+  font-family: var(--font-figtree);
+  color: var(--blog-text-dark);
+  line-height: 1.8;
+  background-color: #fff;
+}
+
+.lucira-blogs .blog-internal-container {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+@media (min-width: 1024px) {
+  .lucira-blogs .blog-internal-container {
+    flex-direction: row;
+    padding: 0 90px;
+    gap: 40px;
+  }
+
+  .lucira-blogs .main-content {
+    flex: 0 0 70%;
+    min-width: 0;
+  }
+
+  .lucira-blogs .right-sidebar {
+    flex: 0 0 30%;
+    position: sticky;
+    top: 60px;
+    align-self: flex-start;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+  }
+
+  .lucira-blogs .right-sidebar::-webkit-scrollbar {
+    width: 2px;
+    background-color: transparent;
+  }
+
+  .lucira-blogs .right-sidebar::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+
+  .lucira-blogs .right-sidebar::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    border-radius: 10px;
+    transition: background-color 0.3s ease;
+  }
+
+  .lucira-blogs .right-sidebar:hover::-webkit-scrollbar-thumb {
+    background-color: #c1c1c1;
+  }
+
+  /* Firefox */
+  .lucira-blogs .right-sidebar {
+    scrollbar-width: none;
+  }
+
+  .lucira-blogs .right-sidebar:hover {
+    scrollbar-width: thin;
+    scrollbar-color: #c1c1c1 transparent;
+  }
+}
+
+.lucira-blogs .article-title {
+  font-family: var(--font-figtree), sans-serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-transform: none;
+  color: var(--blog-text-dark);
+  margin-bottom: 24px;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 1024px) {
+  .lucira-blogs .article-title {
+    font-size: 2.2rem;
+    margin-bottom: 20px;
+  }
+}
+
+.lucira-blogs .article-meta-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--blog-border);
+  margin-bottom: 24px;
+}
+
+@media (max-width: 767px) {
+  .lucira-blogs .article-meta-info {
+    display: grid;
+    grid-template-columns: repeat(2, 100%);
+    /* Changed to 1 column or 2? Let's go with 2 for compact look */
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+  }
+}
+
+.lucira-blogs .meta-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  flex: 1;
+  min-width: 120px;
+  background: #fafafa;
+  padding: 12px;
+  border-radius: 4px;
+}
+
+@media (max-width: 767px) {
+  .lucira-blogs .meta-item {
+    align-items: flex-start;
+    text-align: left;
+    min-width: 0;
+  }
+}
+
+.lucira-blogs .meta-label {
+  font-size: 0.875rem;
+  color: var(--blog-text-light);
+  text-transform: capitalize;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+.lucira-blogs .meta-value {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--blog-text-dark);
+}
+
+.lucira-blogs .article-content-block {
+  font-family: var(--font-figtree), sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  line-height: 1.85;
+  color: #2e2e2e;
+  margin-bottom: 48px;
+}
+
+@media (min-width: 1024px) {
+  .lucira-blogs .article-content-block {
+    font-size: 16.5px;
+    line-height: 1.9;
+  }
+}
+
+/* Section-based (scraped) articles wrap every block in a nested
+   .article-content-block whose bottom margin the live Shopify theme hard-codes
+   inline on some blocks (28px) and leaves off others (so they fall through to
+   the 48px above). That made the gap ABOVE a heading (previous body section,
+   48px) unequal to the gap BELOW it (heading's own section, 28px). Normalise
+   every nested section wrapper to one value — !important to beat the inline
+   style — so heading spacing is even. Only matches scraped articles; flat
+   rich-text articles keep the h2/h3 margin rhythm below. */
+.lucira-blogs .article-content-block .article-content-block {
+  margin-bottom: 28px !important;
+}
+
+.lucira-blogs .article-content-block .main-content {
+  margin: 0 !important;
+}
+
+/* Neutralise Shopify's inline text colours, but leave component accents
+   (product-card CTA, price, arrow) free to use the brand palette. */
+.lucira-blogs .article-content-block *:not(.image-text-product-cta):not(.view-details-text):not(.arrow-icon):not(.current-price):not(.compare-price):not(.star):not(.rating-text):not(a) {
+  color: inherit !important;
+}
+
+/* Article inline links */
+.lucira-blogs .article-content-block a {
+  color: var(--blog-primary);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+  cursor: pointer;
+}
+
+.lucira-blogs .article-content-block a:hover {
+  color: #8a4a54;
+  text-decoration-color: currentColor;
+}
+
+.lucira-blogs .article-content-block p {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+/* First paragraph after a heading sits closer to it */
+.lucira-blogs .article-content-block h2 + p,
+.lucira-blogs .article-content-block h3 + p,
+.lucira-blogs .article-content-block h4 + p {
+  margin-top: 0;
+}
+
+.lucira-blogs .article-content-block img {
+  border-radius: 6px;
+  margin: 32px auto;
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+  transition: transform 0.3s ease;
+}
+
+.lucira-blogs .article-content-block img:hover {
+  transform: scale(1.01);
+}
+
+.lucira-blogs .article-content-block h2,
+.lucira-blogs .article-content-block h3,
+.lucira-blogs .article-content-block h4 {
+  font-family: var(--font-figtree), sans-serif;
+  font-weight: 600;
+  text-transform: none;
+  color: #1a1a1a;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+
+/* Equal space above and below every heading */
+.lucira-blogs .article-content-block h2 {
+  font-size: 22px;
+  margin-top: 24px;
+  margin-bottom: 24px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #ebebeb;
+}
+
+@media (min-width: 1024px) {
+  .lucira-blogs .article-content-block h2 {
+    font-size: 26px;
+    margin-top: 28px;
+    margin-bottom: 28px;
+  }
+}
+
+.lucira-blogs .article-content-block h3 {
+  font-size: 19px;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  font-weight: 600;
+}
+
+@media (min-width: 1024px) {
+  .lucira-blogs .article-content-block h3 {
+    font-size: 21px;
+    margin-top: 22px;
+    margin-bottom: 22px;
+  }
+}
+
+.lucira-blogs .article-content-block h4 {
+  font-size: 17px;
+  margin-top: 16px;
+  margin-bottom: 16px;
+  font-weight: 600;
+  color: #333;
+}
+
+@media (min-width: 1024px) {
+  .lucira-blogs .article-content-block h4 {
+    font-size: 18px;
+  }
+}
+
+/* First heading in the article doesn't need extra top margin */
+.lucira-blogs .article-content-block > h2:first-child,
+.lucira-blogs .article-content-block > h3:first-child {
+  margin-top: 0;
+}
+
+.lucira-blogs .article-content-block ul,
+.lucira-blogs .article-content-block ol {
+  margin-top: 4px;
+  margin-bottom: 24px;
+  padding-left: 22px;
+}
+
+.lucira-blogs .article-content-block li {
+  margin-bottom: 10px;
+  line-height: 1.75;
+}
+
+.lucira-blogs .article-content-block li:last-child {
+  margin-bottom: 0;
+}
+
+.lucira-blogs .article-content-block ul li::marker {
+  color: var(--blog-primary);
+}
+
+.lucira-blogs .article-content-block blockquote {
+  border-left: 3px solid var(--blog-primary);
+  padding: 14px 22px;
+  background-color: #fdf8f8;
+  margin: 36px 0;
+  font-style: italic;
+  color: #555;
+  border-radius: 0 8px 8px 0;
+  font-size: 15.5px;
+  line-height: 1.75;
+}
+
+.lucira-blogs .hero-image-container {
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.lucira-blogs .hero-image {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.lucira-blogs .separator {
+  height: 1px;
+  background-color: var(--blog-border);
+  width: 100%;
+  margin: 40px 0;
+}
+
+/* Sidebar Styles */
+.lucira-blogs .sidebar-inner {
+  padding: 20px;
+  border-radius: 6px;
+  background-color: #f9f9f9;
+}
+
+.lucira-blogs .sidebar-heading {
+  text-transform: capitalize;
+  border-bottom: 1px solid #cccccc;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  font-family: 'Figtree', sans-serif;
+  letter-spacing: 0.3px;
+}
+
+.lucira-blogs .toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lucira-blogs .toc-list li {
+  margin-bottom: 12px;
+}
+
+.lucira-blogs .toc-list a {
+  color: var(--blog-text-light);
+  text-decoration: none;
+  font-size: 15px;
+  transition: color 0.2s ease;
+}
+
+.lucira-blogs .toc-list a:hover,
+.lucira-blogs .toc-list a.active {
+  color: var(--blog-primary);
+}
+
+/* Testimonial Card */
+.lucira-blogs .testimonial-card {
+  margin-top: 30px;
+  padding: 20px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid var(--blog-border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.lucira-blogs .testimonial-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.lucira-blogs .testimonial-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.lucira-blogs .testimonial-name {
+  font-family: var(--font-abhaya);
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.lucira-blogs .testimonial-text {
+  font-size: 14px;
+  color: var(--blog-text-light);
+  font-style: italic;
+  margin: 0;
+}
+
+/* Progress Bar */
+.blog-progress-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background-color: rgba(224, 224, 224, 0.3);
+  z-index: 9999;
+}
+
+.blog-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--blog-primary) 0%, #8c6f6d 100%);
+  transition: width 0.1s ease-out;
+}
+
+/* CTA Banner */
+.lucira-blogs .cta-banner {
+  width: 100%;
+  padding: 80px 20px;
+  background-size: cover;
+  background-position: center;
+  text-align: center;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  margin-top: 60px;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.lucira-blogs .cta-banner::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 1;
+}
+
+.lucira-blogs .cta-title {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-abhaya);
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.lucira-blogs .cta-description {
+  position: relative;
+  z-index: 2;
+  font-size: 16px;
+  max-width: 600px;
+}
+
+.lucira-blogs .cta-button {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  padding: 12px 32px;
+  background-color: #fff;
+  color: var(--blog-text-dark);
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 30px;
+  transition: transform 0.2s ease;
+}
+
+.lucira-blogs .cta-button:hover {
+  transform: scale(1.05);
+}
+
+/* TOC Mobile Accordion */
+.lucira-blogs .toc-accordion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid var(--blog-border);
+  border-radius: 8px;
+  margin-bottom: 20px;
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .lucira-blogs .toc-accordion-header {
+    display: none;
+  }
+}
+
+.lucira-blogs .toc-mobile-list {
+  display: none;
+  padding: 20px;
+  background: #f9f9f9;
+  border: 1px solid var(--blog-border);
+  border-radius: 8px;
+  margin-bottom: 30px;
+}
+
+.lucira-blogs .toc-mobile-list.is-open {
+  display: block;
+}
+
+/* ============================================================
+   Article tables — universal for every blog.
+   prepareArticleHtml() wraps every <table> in .blog-table-wrap and tags it
+   .blog-data-table, so both the themed comparison tables and the bare Shopify
+   tables (no class, sometimes no <thead>) get the same full-width, responsive,
+   horizontally-scrollable treatment.
+   ============================================================ */
+.lucira-blogs .blog-table-wrap {
+  display: block;
+  width: 100%;
+  margin: 28px 0;
+  overflow-x: auto;
+  border: 1px solid var(--blog-border);
+  border-radius: 12px;
+  -webkit-overflow-scrolling: touch;
+  /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: var(--blog-primary) #f1e8ea;
+}
+
+.lucira-blogs .blog-table-wrap::-webkit-scrollbar {
+  height: 8px;
+}
+
+.lucira-blogs .blog-table-wrap::-webkit-scrollbar-track {
+  background: #f1e8ea;
+  border-radius: 999px;
+}
+
+.lucira-blogs .blog-table-wrap::-webkit-scrollbar-thumb {
+  background: var(--blog-primary);
+  border-radius: 999px;
+}
+
+/* Shopify's original wrapper is now just a pass-through. */
+.lucira-blogs .comparison-table-container {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.lucira-blogs .article-content-block .blog-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 540px;
+  /* forces a real horizontal scroll on phones; 100% wins on desktop */
+  font-size: 15px;
+  background: #fff;
+  margin: 0;
+}
+
+.lucira-blogs .article-content-block .blog-data-table th,
+.lucira-blogs .article-content-block .blog-data-table td {
+  padding: 13px 16px;
+  border: 1px solid var(--blog-border);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.lucira-blogs .article-content-block .blog-data-table td p,
+.lucira-blogs .article-content-block .blog-data-table th p {
+  margin: 0;
+}
+
+/* Header row — a real <thead>/<th scope=col>, or the first row of a table that
+   ships without a header. */
+.lucira-blogs .article-content-block .blog-data-table thead th,
+.lucira-blogs .article-content-block .blog-data-table thead td,
+.lucira-blogs .article-content-block .blog-data-table th[scope="col"],
+.lucira-blogs .article-content-block .blog-data-table tr:first-child td {
+  background-color: #f6eef0;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* When a real <thead> exists, the first BODY row is ordinary data — undo the
+   header styling the rule above would otherwise give it (the "bold Princess"
+   bug). */
+.lucira-blogs .article-content-block .blog-data-table thead ~ tbody tr:first-child td {
+  background-color: #fff;
+  font-weight: 400;
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.lucira-blogs .article-content-block .blog-data-table th[scope="row"] {
+  background-color: #faf8f8;
+  font-weight: 600;
+  color: var(--blog-text-dark);
+}
+
+.lucira-blogs .article-content-block .blog-data-table tbody tr:nth-child(even) td {
+  background-color: #fcfbfb;
+}
+
+/* Featured Products in Sidebar */
+.lucira-blogs .product-card-sidebar {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 20px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.lucira-blogs .product-image-container-sidebar {
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--blog-border);
+}
+
+.lucira-blogs .product-image-sidebar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lucira-blogs .product-info-sidebar {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.lucira-blogs .product-title-sidebar {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 5px;
+  line-height: 1.2;
+}
+
+.lucira-blogs .product-price-sidebar {
+  font-size: 14px;
+  color: var(--blog-primary);
+  font-weight: 700;
+}
+
+/* ============================================================
+   In-content product cards  (universal for every blog)
+   Real markup:
+   .image-text-products-section
+     .image-text-products-grid
+       .image-text-product-card
+         a.image-text-product-link           <- the flex row/column
+           .image-text-product-image > img
+           .image-text-product-info
+             .image-text-product-rating > .star-rating > .star(.filled) + .rating-text
+             h3.image-text-product-title
+             .image-text-product-price > .current-price + .compare-price
+             .image-text-product-cta > .view-details-text + .arrow-icon
+   ============================================================ */
+.lucira-blogs .image-text-products-section {
+  margin: 32px 0;
+}
+
+.lucira-blogs .image-text-products-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.lucira-blogs .image-text-product-card {
+  background: #fff;
+  border: 1px solid #f0e8e8;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  height: 100%;
+  box-shadow: 0 2px 10px rgba(160, 90, 100, 0.06);
+}
+
+.lucira-blogs .image-text-product-card:hover {
+  box-shadow: 0 10px 32px rgba(160, 90, 100, 0.13);
+  border-color: #dfc9cb;
+  transform: translateY(-4px);
+}
+
+/* the <a> is the actual layout element */
+.lucira-blogs .image-text-product-link,
+.lucira-blogs .image-text-product-card > a {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 12px;
+  height: 100%;
+  text-decoration: none !important;
+  color: inherit !important;
+}
+
+.lucira-blogs .image-text-product-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fdf5f5 0%, #f7eff0 100%);
+  flex-shrink: 0;
+}
+
+.lucira-blogs .image-text-product-image img {
+  max-width: 82%;
+  max-height: 82%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transition: transform 0.3s ease;
+}
+
+.lucira-blogs .image-text-product-card:hover .image-text-product-image img {
+  transform: scale(1.05);
+}
+
+.lucira-blogs .image-text-product-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  text-align: left;
+}
+
+.lucira-blogs .image-text-product-rating {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 13px;
+}
+
+.lucira-blogs .star-rating {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.lucira-blogs .star {
+  color: #e0d6d0;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.lucira-blogs .star.filled {
+  color: #e2a93c;
+}
+
+.lucira-blogs .rating-text {
+  font-family: var(--font-figtree), sans-serif;
+  font-size: 10px;
+  color: #8a8078;
+  font-weight: 500;
+}
+
+.lucira-blogs .image-text-product-title {
+  font-family: var(--font-figtree), sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #1a1a1a !important;
+  line-height: 1.4 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-decoration: none !important;
+}
+
+.lucira-blogs .image-text-product-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lucira-blogs .current-price {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1a1a;
+  font-family: var(--font-figtree), sans-serif;
+}
+
+.lucira-blogs .compare-price {
+  font-size: 11px;
+  color: #9a9a9a;
+  text-decoration: line-through;
+  font-family: var(--font-figtree), sans-serif;
+}
+
+.lucira-blogs .image-text-product-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--blog-primary);
+  font-family: var(--font-figtree), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.lucira-blogs .image-text-product-card:hover .image-text-product-cta {
+  border-color: var(--blog-primary);
+}
+
+.lucira-blogs .view-details-text {
+  color: inherit;
+  text-decoration: none !important;
+  border-bottom: none !important;
+  white-space: nowrap;
+}
+
+.lucira-blogs .arrow-icon {
+  color: var(--blog-primary);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.lucira-blogs .image-text-product-card a,
+.lucira-blogs .image-text-product-card a * {
+  text-decoration: none !important;
+  box-shadow: none !important;
+}
+
+/* Desktop: horizontal card */
+@media (min-width: 768px) {
+  .lucira-blogs .image-text-product-link,
+  .lucira-blogs .image-text-product-card > a {
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    padding: 18px;
+  }
+
+  .lucira-blogs .image-text-product-image {
+    flex: 0 0 110px;
+    width: 110px;
+    height: 110px;
+    aspect-ratio: auto;
+  }
+
+  .lucira-blogs .image-text-product-title {
+    font-size: 15px !important;
+    font-weight: 500 !important;
+  }
+
+  .lucira-blogs .current-price {
+    font-size: 17px;
+  }
+}
+
+/* Author Testimonial Card */
+.lucira-blogs .testimonial-card {
+  max-width: 100%;
+  margin: 18px 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 8px;
+  border-radius: 6px;
+  background: #f2f2f2;
+  box-shadow: 0 6px 18px rgba(20, 20, 30, 0.06);
+  border: 1px solid rgba(15, 15, 20, 0.03);
+}
+
+.lucira-blogs .testimonial-avatar {
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(16, 16, 24, 0.06);
+}
+
+.lucira-blogs .testimonial-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  /* height: 72px; Removed fixed height to allow text flow */
+}
+
+.lucira-blogs .testimonial-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lucira-blogs .testimonial-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: #111827;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-figtree), sans-serif;
+}
+
+.lucira-blogs .linkedin-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.lucira-blogs .linkedin-icon:hover {
+  transform: scale(1.1);
+}
+
+.lucira-blogs .linkedin-icon img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.lucira-blogs .testimonial-text {
+  margin: 0;
+  color: #374151;
+  font-size: 11px;
+  line-height: 1.45;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-figtree), sans-serif;
+}
+
+/* Mobile Author Section */
+@media (max-width: 767px) {
+  .lucira-blogs .testimonial-card {
+    margin: 18px 10px;
+    padding: 16px;
+    gap: 12px;
+    border-radius: 6px;
+  }
+
+  .lucira-blogs .testimonial-avatar {
+    width: 80px;
+    height: 80px;
+    min-width: 80px;
+  }
+
+  .lucira-blogs .testimonial-text {
+    -webkit-line-clamp: 4;
+    font-size: 10px;
+  }
+}
+
+/* Most Popular Articles Section */
+.lucira-blogs .popular-articles-section {
+  background-color: #fff;
+  margin-top: 40px;
+  padding: 40px 0 60px;
+}
+
+.lucira-blogs .popular-articles-title {
+  font-family: var(--font-abhaya), serif;
+  font-size: 28px;
+  font-weight: 700;
+  text-align: center;
+  color: #111;
+  text-transform: uppercase;
+}
+
+.lucira-blogs .popular-articles-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 767px) {
+  .lucira-blogs .popular-articles-section {
+    margin-top: 20px;
+    padding: 24px 0 20px;
+  }
+
+  .lucira-blogs .popular-articles-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 16px;
+    padding: 10px 20px 10px;
+    margin-left: 0px;
+    margin-right: -20px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .lucira-blogs .popular-articles-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lucira-blogs .popular-article-card {
+    flex: 0 0 260px;
+    scroll-snap-align: start;
+  }
+}
+
+@media (min-width: 768px) {
+  .lucira-blogs .popular-articles-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .lucira-blogs .popular-articles-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.lucira-blogs .popular-article-card {
+  text-decoration: none !important;
+  color: inherit;
+  display: block;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.lucira-blogs .popular-article-card:hover {
+  transform: translateY(-5px);
+}
+
+.lucira-blogs .popular-article-image-wrapper {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  background-color: #f5f5f5;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.lucira-blogs .popular-article-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.5s ease;
+}
+
+.lucira-blogs .popular-article-card:hover .popular-article-image {
+  transform: scale(1.05);
+}
+
+.lucira-blogs .popular-article-date {
+  font-family: var(--font-figtree), sans-serif;
+  font-size: 11px;
+  color: #aaa;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.lucira-blogs .popular-article-title {
+  font-family: var(--font-abhaya), serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: #a05a64;
+  line-height: 1.3;
+  margin: 0;
+  transition: color 0.3s ease;
+}
+
+.lucira-blogs .popular-article-card:hover .popular-article-title {
+  color: #111;
+  text-decoration: underline;
+}

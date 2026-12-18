@@ -1,0 +1,1628 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@font-face {
+  font-family: 'Abhaya Libre';
+  src: url('https://cdn.shopify.com/s/files/1/0739/8516/3482/files/AbhayaLibre-Regular.ttf?v=1779366037') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Abhaya Libre';
+  src: url('https://cdn.shopify.com/s/files/1/0739/8516/3482/files/AbhayaLibre-Medium.ttf?v=1779366037') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Abhaya Libre';
+  src: url('https://cdn.shopify.com/s/files/1/0739/8516/3482/files/AbhayaLibre-SemiBold.ttf?v=1779366038') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Abhaya Libre';
+  src: url('https://cdn.shopify.com/s/files/1/0739/8516/3482/files/AbhayaLibre-Bold.ttf?v=1779366037') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Abhaya Libre';
+  src: url('https://cdn.shopify.com/s/files/1/0739/8516/3482/files/AbhayaLibre-ExtraBold.ttf?v=1779366037') format('truetype');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Figtree';
+  src: url('/fonts/figtree-wght.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Figtree';
+  src: url('/fonts/figtree-italic-wght.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-tertiary: var(--tertiary);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-card: var(--card-radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  /*custome font size*/
+  --text-28px: var(--font-28px);
+  --text-12px: var(--font-12px);
+  /*font-family*/
+  --font-abhaya: 'Abhaya Libre', serif;
+  --font-figtree: 'Figtree', sans-serif;
+  --color-success: var(--success);
+}
+
+:root {
+  --font-figtree: 'Figtree', sans-serif;
+  --font-abhaya: 'Abhaya Libre', serif;
+  --radius: 0.65rem;
+
+  /* Card corner radius, used via the `rounded-card` utility.
+     Deliberately px, not rem: the root font-size drops to 13/14px between 1024px
+     and 1440px (see below), so a rem radius silently renders smaller on desktop
+     than on mobile from identical markup. */
+  --card-radius: 6px;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.141 0.005 285.823);
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.141 0.005 285.823);
+
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.141 0.005 285.823);
+
+  /* PRIMARY BRAND COLOR */
+  --primary: #5A413F;
+  --primary-foreground: #ffffff;
+
+  --tertiary: #8C5A4C;
+
+  /* ACCENT BRAND COLOR */
+  --accent: #B77767;
+  --accent-foreground: #ffffff;
+
+  --secondary: oklch(0.96 0.02 35);
+  --secondary-foreground: oklch(0.25 0.03 35);
+
+  --muted: oklch(0.96 0.02 35);
+  --muted-foreground: oklch(0.55 0.04 35);
+
+  /* SUCCESS / ERROR COLORS */
+  --success: #189351;
+  --destructive: #F83E50;
+
+  --border: oklch(0.92 0.01 35);
+  --input: oklch(0.92 0.01 35);
+
+  /* Ring same as primary */
+  --ring: #5A413F;
+
+  /* Chart Colors */
+  --chart-1: #5A413F;
+  --chart-2: #B77767;
+  --chart-3: #189351;
+  --chart-4: #F83E50;
+  --chart-5: oklch(0.5 0.1 25);
+
+  /* Sidebar */
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.141 0.005 285.823);
+
+  --sidebar-primary: #5A413F;
+  --sidebar-primary-foreground: #ffffff;
+
+  --sidebar-accent: #B77767;
+  --sidebar-accent-foreground: #ffffff;
+
+  --sidebar-border: oklch(0.92 0.01 35);
+  --sidebar-ring: #5A413F;
+  /*custome font size*/
+  --font-28px: 1.75rem;
+  --font-12px: .75rem;
+}
+
+.dark {
+  --background: oklch(0.14 0.01 35);
+  --foreground: oklch(0.98 0 0);
+
+  --card: oklch(0.21 0.02 35);
+  --card-foreground: oklch(0.98 0 0);
+
+  --popover: oklch(0.21 0.02 35);
+  --popover-foreground: oklch(0.98 0 0);
+
+  /* PRIMARY */
+  --primary: #5A413F;
+  --primary-foreground: #ffffff;
+
+  /* ACCENT */
+  --accent: #B77767;
+  --accent-foreground: #ffffff;
+
+  --secondary: oklch(0.27 0.02 35);
+  --secondary-foreground: oklch(0.98 0 0);
+
+  --muted: oklch(0.27 0.02 35);
+  --muted-foreground: oklch(0.7 0.04 35);
+
+  --success: #189351;
+  --destructive: #F83E50;
+
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+
+  --ring: #5A413F;
+
+  --sidebar: oklch(0.21 0.02 35);
+  --sidebar-foreground: oklch(0.98 0 0);
+
+  --sidebar-primary: #5A413F;
+  --sidebar-primary-foreground: #ffffff;
+
+  --sidebar-accent: #B77767;
+  --sidebar-accent-foreground: #ffffff;
+
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: #5A413F;
+}
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  @media (min-width: 1024px) and (max-width: 1440px) {
+    html {
+      font-size: 14px;
+    }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1280px) {
+    html {
+      font-size: 13px;
+    }
+  }
+}
+
+/* PLP product grid: 3-up on desktop, only going 4-up past 1920px.
+   Unlayered so it wins over Tailwind's lg:grid-cols-3 (@layer utilities). */
+@media (min-width: 1920px) {
+  .plp-product-grid:not(.grid-cols-2) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.btn-shimmer-container {
+  --speed: 1.2s;
+  --cut: 1px;
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+  cursor: pointer;
+  z-index: 1;
+  color: #5A413F;
+  transition: color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-shimmer-container:active {
+  transform: scale(0.98);
+}
+
+.btn-shimmer-container:hover {
+  color: white;
+}
+
+.spark__container {
+  position: absolute;
+  inset: 0px;
+  container-type: size;
+  overflow: visible;
+  z-index: -2;
+  background: #5A413F; /* Base border color */
+}
+
+.spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100cqh;
+  aspect-ratio: 1;
+  border-radius: 0;
+  overflow: visible;
+  mask: none;
+  animation: slide var(--speed) ease-in-out infinite alternate;
+}
+
+.spark:before {
+  content: "";
+  position: absolute;
+  --spread: 90deg;
+  inset: -100%;
+  background: conic-gradient(
+    from calc(270deg - (var(--spread) * 0.5)),
+    transparent 0,
+    #FAC775 var(--spread),
+    transparent var(--spread));
+  translate: 0 0;
+  transform: rotate(0deg);
+  width: auto;
+  animation: spin calc(var(--speed) * 2) infinite linear;
+}
+
+.backdrop {
+  position: absolute;
+  inset: var(--cut);
+  background: #fff;
+  border-radius: calc(4px - var(--cut));
+  transition: background 0.2s ease;
+  z-index: -1;
+}
+
+@keyframes rotateZoom {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.3); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.btn-shimmer-container:hover .icon-rotate-zoom {
+  animation: rotateZoom 0.6s ease-in-out 1;
+}
+
+.btn-shimmer-container:hover .backdrop {
+  background: #5A413F;
+}
+
+@keyframes spin {
+  0% { rotate: 0deg; }
+  15%, 35% { rotate: 90deg; }
+  65%, 85% { rotate: 270deg; }
+  100% { rotate: 360deg; }
+}
+
+@keyframes slide {
+  to { transform: translate(calc(100cqw - 100%), 0); }
+}
+
+#search-label span {
+  animation: searchSlide 12s infinite;
+}
+
+@keyframes searchSlide {
+
+  0%,
+  15% {
+    transform: translateY(0);
+  }
+
+  20%,
+  35% {
+    transform: translateY(-100%);
+  }
+
+  40%,
+  55% {
+    transform: translateY(-200%);
+  }
+
+  60%,
+  75% {
+    transform: translateY(-300%);
+  }
+
+  80%,
+  95% {
+    transform: translateY(-400%);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  0% {
+    transform: translateY(-100%);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  0% {
+    transform: translateY(0);
+  }
+
+  100% {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes slideRight {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideLeft {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-slideDown {
+  animation: slideDown 0.3s ease-in-out forwards;
+}
+
+.animate-slideUp {
+  animation: slideUp 0.3s ease-in-out forwards;
+}
+
+.animate-slideRight {
+  animation: slideRight 0.3s ease-in-out forwards;
+}
+
+.animate-slideLeft {
+  animation: slideLeft 0.3s ease-in-out forwards;
+}
+
+
+@layer utilities {
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+
+    to {
+      height: 0;
+    }
+  }
+
+  .animate-accordion-down {
+    animation: accordion-down 0.25s ease-out;
+  }
+
+  .animate-accordion-up {
+    animation: accordion-up 0.25s ease-out;
+  }
+}
+
+@keyframes fabTooltipFade {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  15% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  75% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.animate-fab-tooltip {
+  animation: fabTooltipFade 5s ease forwards;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+
+@keyframes moveGlow {
+  0% {
+    offset-distance: 0%;
+  }
+
+  100% {
+    offset-distance: 100%;
+  }
+}
+
+.animated-border {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 1px;
+  /* border thickness */
+  background: #e5e5e5;
+}
+
+.animated-border .glow {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  background: radial-gradient(circle,
+      #b67665 0%,
+      #8e5bc4 40%,
+      #ff8a00 70%,
+      transparent 80%);
+  animation: moveGlow 4s linear infinite;
+  offset-path: rect(0% auto 100% auto);
+  pointer-events: none;
+}
+
+.animated-border>.inner {
+  position: relative;
+  background: white;
+  border-radius: 12px;
+  z-index: 10;
+}
+
+
+
+
+/* ---------------- CART WIGGLE + SCALE ---------------- */
+
+@keyframes cartLuxuryWiggle {
+
+  0%,
+  90%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+
+  92% {
+    transform: scale(1.5) rotate(-12deg);
+  }
+
+  94% {
+    transform: scale(1.5) rotate(12deg);
+  }
+
+  96% {
+    transform: scale(1.2) rotate(-8deg);
+  }
+
+  98% {
+    transform: scale(1.2) rotate(8deg);
+  }
+}
+
+.animate-cart-luxury {
+  animation: cartLuxuryWiggle 2s ease-in-out infinite;
+}
+
+
+/* ---------------- SOCIAL PROOF BADGE ICONS ---------------- */
+
+/* The band rotates one metric at a time, remounting the icon on each swap, so
+   these run once per appearance. One gesture per metric: the cart rolls in, the
+   heart beats, the order bag drops in. */
+
+@keyframes socialIconCartRoll {
+  0% {
+    opacity: 0;
+    transform: translateX(-5px) rotate(-14deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateX(1px) rotate(4deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes socialIconHeartBeat {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+
+  45% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+
+  72% {
+    transform: scale(0.97);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes socialIconOrdersPop {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.8);
+  }
+
+  55% {
+    opacity: 1;
+    transform: translateY(1px) scale(1.1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.social-badge-icon--cart {
+  animation: socialIconCartRoll 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.social-badge-icon--wishlist {
+  animation: socialIconHeartBeat 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.social-badge-icon--orders {
+  animation: socialIconOrdersPop 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Every metric stays mounted stacked in one grid cell, so the swap is a true
+   cross-fade: the outgoing metric lifts away while the incoming one rises in.
+   Only opacity/transform animate, so this stays on the compositor. */
+
+.social-badge-pill {
+  transition: background-color 560ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.social-badge-item {
+  transition: opacity 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.social-badge-item[data-state="active"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.social-badge-item[data-state="exit"] {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+}
+
+/* Parked below, ready to rise. Untransitioned so resetting a spent metric from
+   the exit position back down to the start is instant (and invisible). */
+.social-badge-item[data-state="idle"] {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .social-badge-icon {
+    animation: none;
+  }
+
+  .social-badge-pill,
+  .social-badge-item {
+    transition: none;
+  }
+
+  .social-badge-item[data-state="active"] {
+    transform: none;
+  }
+
+  .social-badge-item[data-state="exit"],
+  .social-badge-item[data-state="idle"] {
+    transform: none;
+  }
+}
+
+
+/* ---------------- PRODUCT CARD LABEL FLAG ---------------- */
+
+/* Vertical roll for the collection-grid corner flag (Fast Shipping / Best Seller /
+   Trending / New Arrival): the spent label rides up and out while the next rises into
+   its place, one line-height apart.
+
+   Every animated property runs on the SAME duration and the same easing pair, so the
+   text movement, its fade and the beige <-> brown background change all start and land
+   together instead of finishing at staggered times. Tune the swap speed here — the
+   idle-reset timer in ProductCard.jsx must stay longer than this. */
+
+:root {
+  --badge-roll-duration: 640ms;
+  --badge-roll-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --badge-fade-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The flag itself never animates: its beige is static, and each label owns its text colour
+   (see ProductCard.jsx) so a departing label fades at its own colour instead of being
+   dragged across to the incoming one mid-exit. */
+
+/* Brown accent for Best Seller / Eterna / Extra 3% OFF, laid over the beige and faded in.
+   Doing it this way rather than transitioning the flag's background-color keeps the swap on
+   the compositor — background-color forces a main-thread repaint on every frame, and a full
+   collection grid swaps every badge at the same moment. */
+.product-badge-accent {
+  position: absolute;
+  inset: 0;
+  background-color: #B77767;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--badge-roll-duration) var(--badge-fade-ease);
+}
+
+.product-badge-accent[data-on="true"] {
+  opacity: 1;
+}
+
+.product-badge-item {
+  transition: opacity var(--badge-roll-duration) var(--badge-fade-ease),
+    transform var(--badge-roll-duration) var(--badge-roll-ease);
+}
+
+.product-badge-item[data-state="active"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* One full line-height of travel, so the outgoing label clears the flag rather than
+   nudging. The flag clips, so this label rolls out of view inside the pill instead of
+   spilling over the top of the card. */
+.product-badge-item[data-state="exit"] {
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+/* Parked one line-height below, ready to rise. Untransitioned so resetting a spent label
+   from the exit position back down to the start is instant (and, at opacity 0, invisible). */
+.product-badge-item[data-state="idle"] {
+  opacity: 0;
+  transform: translateY(100%);
+  pointer-events: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .product-badge-flag,
+  .product-badge-accent,
+  .product-badge-item {
+    transition: none;
+  }
+
+  .product-badge-item[data-state="active"],
+  .product-badge-item[data-state="exit"],
+  .product-badge-item[data-state="idle"] {
+    transform: none;
+  }
+}
+
+
+/* ---------------- PRODUCT CARD CTA ---------------- */
+
+/* The Try At Home / Book Video Call / Virtual Try-On / Chat with Expert button at
+   the foot of a collection card. Each one owns a brand colour, passed in as --cta
+   from the component so the four share one set of rules instead of four variants.
+
+   The hover fill is a layer that scales across, NOT a background-color transition:
+   same reasoning as the badge flag above — background-color repaints on the main
+   thread every frame, and a grid is 25 of these sitting under one cursor sweep.
+   Wiping from the left rather than fading gives the fill a direction, which reads
+   as the button responding rather than merely changing colour.
+
+   --cta-ink is the label colour once the fill is down. It is white for all four
+   today, but stays a per-button variable rather than a hardcoded white: a lighter
+   brand tone cannot carry white text, and the button that picks one needs to say
+   so at the call site instead of quietly becoming unreadable. */
+.product-cta {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--cta);
+  color: var(--cta);
+  transition: color 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.product-cta-fill {
+  position: absolute;
+  inset: 0;
+  background-color: var(--cta);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Everything that is not the fill rides above it. */
+.product-cta > :not(.product-cta-fill) {
+  position: relative;
+  z-index: 1;
+}
+
+/* The icon leans into the direction the fill travels. */
+.product-cta-icon {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Gated on a real pointer: on a touch screen :hover latches after a tap and the
+   button would stay filled until something else is tapped. */
+@media (hover: hover) {
+  .product-cta:hover {
+    color: var(--cta-ink);
+  }
+
+  .product-cta:hover .product-cta-fill {
+    transform: scaleX(1);
+  }
+
+  .product-cta:hover .product-cta-icon {
+    transform: translateX(2px);
+  }
+}
+
+/* Keyboard focus gets the same treatment on every device — there is no tap to
+   latch, and a focused button that looks identical to an idle one is not focused
+   as far as the shopper is concerned. */
+.product-cta:focus-visible {
+  color: var(--cta-ink);
+  outline: 2px solid var(--cta);
+  outline-offset: 2px;
+}
+
+.product-cta:focus-visible .product-cta-fill {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .product-cta,
+  .product-cta-fill,
+  .product-cta-icon {
+    transition: none;
+  }
+
+  .product-cta-icon {
+    transform: none;
+  }
+}
+
+
+/* ---------------- RIPPLE ---------------- */
+
+.ripple {
+  position: absolute;
+  border-radius: 9999px;
+  transform: scale(0);
+  animation: rippleAnim 600ms linear;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+@keyframes rippleAnim {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.clearfix::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #e5e5e5;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #d1d1d1;
+}
+
+/*Hero Slider*/
+
+/*common style*/
+@layer components {
+
+  /* .container-main {
+    @apply max-w-360 w-[91%] mx-auto;
+  } */
+  .container-main {
+    @apply w-full max-w-480 mx-auto px-4 lg:px-17;
+  }
+
+  .main-title {
+    font-size: 2rem
+  }
+}
+
+/*swiper*/
+
+@layer components {
+  .footer-pages {
+    font-family: var(--font-figtree), sans-serif !important;
+  }
+
+  .footer-pages * {
+    font-family: inherit !important;
+  }
+
+  .footer-pages h2 {
+    @apply text-2xl mb-4
+  }
+
+  .footer-pages h1,
+  .footer-pages h2,
+  .footer-pages h3,
+  .footer-pages h4,
+  .footer-pages h5,
+  .footer-pages h6 {
+    font-family: var(--font-abhaya), serif !important;
+  }
+
+  .footer-pages p {
+    @apply text-base my-4
+  }
+
+  .footer-pages .section .section-content ol li {
+    @apply mb-2 text-[#444444]
+  }
+
+  .footer-pages .section .section-content table {
+    @apply w-full table-fixed border border-[#ddd]
+  }
+
+  .footer-pages .section .section-content table td {
+    @apply py-3.5 px-3 border border-[#ddd]
+  }
+
+  /* Peek button — the circular icon buttons floating over the PDP gallery
+     (virtual try-on, similar items, the "chain not included" note). Collapsed
+     it is a circle; on hover / focus / .is-open it grows into a pill and slides
+     its label out — rightwards by default, leftwards with .peek-left.
+
+     This class owns the whole shape: size, padding, ring, shadow and glyph
+     size. Call sites should only position it (absolute / inset / z-index) and
+     may resize it with --peek-size. Two rules keep the collapsed state a real
+     circle no matter what the label does:
+       - the icon slot stretches to the content height and is held square with
+         aspect-ratio, so the button's collapsed width IS its height (an earlier
+         version capped max-width instead, and the 1px border made it 44x46);
+       - the ring is a box-shadow, not a border, so it adds no layout at all.
+     The label collapses to max-width:0 with its own padding animated to 0 —
+     that is what keeps it from widening the circle while still being in the
+     DOM for screen readers. */
+  .btn-peek-animation {
+    --peek-size: 42px;
+    --peek-glyph: 18px;
+    --peek-label-max: 288px;
+
+    /* Label padding: --peek-lead is padding-left, --peek-trail padding-right.
+       With the label to the right of the glyph that reads gap / closing inset;
+       .peek-left puts the label on the other side, so it swaps the two.
+       The square icon slot already leaves (42 - 18) / 2 = 12px either side of
+       the glyph, so lead 0 / trail 12 gives an even 12px edge-glyph-label-edge
+       rhythm. Callers must not add their own padding (it was px-2.5 on the
+       PDP pills that made them lopsided). */
+    --peek-lead: 0px;
+    --peek-trail: 12px;
+
+    @apply relative inline-flex items-center overflow-hidden whitespace-nowrap cursor-pointer rounded-full;
+
+    height: var(--peek-size);
+    padding: 0;
+    border: 0;
+    color: #1B1B1B;
+    background-color: rgba(255, 255, 255, 0.92);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+
+    box-shadow: none;
+
+    transition:
+      box-shadow 0.3s ease,
+      background-color 0.3s ease,
+      transform 0.18s ease;
+  }
+
+  /* The slot is sized explicitly rather than via align-self: stretch +
+     aspect-ratio: iOS Safari does not transfer a stretched flex cross size
+     through aspect-ratio, so there the slot collapsed to the 18px glyph and
+     the pill rendered as a clipped sliver pinned to the gallery edge. */
+  .btn-peek-animation .btn-icon {
+    @apply grid place-items-center;
+
+    width: var(--peek-size);
+    height: var(--peek-size);
+    flex: 0 0 var(--peek-size);
+  }
+
+  .btn-peek-animation .btn-icon svg {
+    width: var(--peek-glyph);
+    height: var(--peek-glyph);
+    display: block;
+  }
+
+  /* Labels are short by design: the pill has to fit inside a gallery cell,
+     which is only ~220px wide on a 1024px screen. Font size is px, not text-xs,
+     because the root font-size drops to 13/14px on desktop (see @layer base) —
+     with rem the same label renders wider on a phone than on a laptop, which is
+     exactly backwards for the space available. */
+  .btn-peek-animation .btn-text {
+    @apply overflow-hidden whitespace-nowrap font-semibold uppercase;
+
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.07em;
+    max-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    opacity: 0;
+    transform: translateX(-4px);
+
+    transition:
+      max-width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease,
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Buttons pinned to the right edge grow leftwards, so reverse the row: the
+     circle stays put under the cursor and the label unfurls to its left
+     instead of running off the right of a phone screen. */
+  .btn-peek-animation.peek-left {
+    --peek-lead: 12px;
+    --peek-trail: 0px;
+
+    flex-direction: row-reverse;
+  }
+
+  .btn-peek-animation.peek-left .btn-text {
+    transform: translateX(4px);
+  }
+
+  /* Expanded state. Hover is gated on real pointers so a tap on a touch device
+     cannot leave a pill stuck open — touch surfaces toggle .is-open instead. */
+  .btn-peek-animation.is-open,
+  .btn-peek-animation:focus-visible {
+    background-color: #FFFFFF;
+    box-shadow: none;
+  }
+
+  .btn-peek-animation.is-open .btn-text,
+  .btn-peek-animation:focus-visible .btn-text {
+    max-width: var(--peek-label-max);
+    padding-left: var(--peek-lead);
+    padding-right: var(--peek-trail);
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .btn-peek-animation:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-peek-animation:hover {
+      background-color: #FFFFFF;
+      box-shadow: none;
+    }
+
+    .btn-peek-animation:hover .btn-text {
+      max-width: var(--peek-label-max);
+      padding-left: var(--peek-lead);
+      padding-right: var(--peek-trail);
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .btn-peek-animation:active {
+    transform: scale(0.96);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+
+    .btn-peek-animation,
+    .btn-peek-animation .btn-text {
+      transition-duration: 0.01ms;
+    }
+  }
+}
+
+/*Harsh Css Update*/
+.footer-pages {
+  @apply text-zinc-700 leading-[1.75] text-[0.9375rem];
+  font-family: 'Figtree', sans-serif;
+}
+
+.footer-pages h2 {
+  @apply text-xl font-bold text-zinc-900 border-b-zinc-200 tracking-[-0.01em] mt-9 mb-3 pb-1.5 border-b border-solid;
+}
+
+.footer-pages h3 {
+  @apply text-base font-semibold text-zinc-800 mt-6 mb-2;
+}
+
+.footer-pages p {
+  @apply text-zinc-600 mb-3.5;
+  /* zinc-600 */
+}
+
+.footer-pages ul {
+  @apply flex flex-col gap-2 mb-4 pl-0;
+  list-style: none;
+}
+
+.footer-pages ul li {
+  @apply relative text-zinc-600 text-[0.9375rem] pl-[1.375rem] before:content-[''] before:absolute before:w-1.5 before:h-1.5 before:bg-[#5a413f] before:shrink-0 before:rounded-[50%] before:left-0 before:top-[0.6em];
+}
+
+.footer-pages ul li br+br,
+.footer-pages ul li {
+  @apply leading-[1.7];
+}
+
+.footer-pages strong {
+  @apply font-semibold text-zinc-800;
+}
+
+.footer-pages div {
+  @apply text-zinc-600 mb-1.5;
+}
+
+.footer-pages div span {
+  @apply block leading-[1.7];
+}
+
+.footer-pages>p:first-child {
+  @apply text-base text-zinc-700 bg-neutral-50 mb-6 px-5 py-4 rounded-[0_6px_6px_0] border-l-[3px] border-l-[#d4af7a] border-solid;
+}
+
+.footer-pages p[style*="text-align: center"] {
+  @apply border-t-zinc-200 text-zinc-400 text-[0.8125rem] mt-12 pt-6 border-t border-solid;
+}
+
+.footer-pages>p:last-of-type:not([style]) {
+  @apply font-medium text-zinc-700 mt-8;
+}
+
+.franchise-hero-enhanced__image img {
+  @apply rounded;
+}
+
+img.marquee-img {
+  max-width: 110px;
+  height: 50px;
+  object-fit: contain;
+  transition: filter 0.3s ease;
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes shrink {
+  from {
+    width: 100%;
+  }
+
+  to {
+    width: 0%;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding-right: 1.5rem;
+    padding-left: 1.5rem;
+  }
+
+  .footer-pages h2 {
+    @apply text-lg;
+  }
+
+  .footer-pages h3 {
+    @apply text-[0.9375rem];
+  }
+
+  .footer-pages ul li,
+  .footer-pages p {
+    @apply text-sm;
+  }
+
+}
+
+
+/*Harsh Css Update*/
+
+.drawer-menu-image:after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 73.38%, rgba(0, 0, 0, 0.691256) 95.42%, #000000 135.71%);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LUCIRA PREMIUM TOAST — overrides react-toastify defaults
+   Position: center-bottom | Design: tinted card + icon badge
+═══════════════════════════════════════════════════════════════ */
+
+/* Container */
+.Toastify__toast-container {
+  @apply !p-0;
+}
+
+.Toastify__toast-container--bottom-center {
+  position: fixed !important;
+  bottom: 32px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: auto !important;
+  max-width: 360px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 9999 !important;
+  pointer-events: none !important;
+}
+
+/* Base card */
+.Toastify__toast {
+  @apply !w-[360px] !max-w-[calc(100vw-32px)] !pointer-events-auto !rounded-xl !py-3.5 !pr-5 !pl-4 !mb-2.5 !flex !items-center !cursor-default !gap-4 !font-semibold !text-black !text-sm;
+  min-height: unset !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+  font-family: 'Figtree', var(--font-figtree), sans-serif !important;
+}
+
+
+
+/* Slide-up animation */
+@keyframes luciraSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes luciraSlideDown {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+.Toastify__toast--animate-enter {
+  animation: luciraSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.Toastify__toast--animate-exit {
+  animation: luciraSlideDown 0.2s ease-in both;
+}
+
+/* Body */
+.Toastify__toast-body {
+  @apply !p-0 !m-0 !gap-4 !items-center !flex-1;
+}
+
+/* Icon wrapper — rounded square badge */
+.Toastify__toast-icon {
+  @apply !w-[30px] !h-[30px] !min-w-[30px] !rounded-lg !flex !items-center !justify-center !self-start !m-0;
+}
+
+.Toastify__toast-icon svg {
+  @apply !w-4 !h-4;
+}
+
+/* Progress bar */
+.Toastify__progress-bar {
+  @apply !h-[3px] !rounded-b-2xl !opacity-50;
+}
+
+/* Close button */
+.Toastify__close-button {
+  @apply !text-slate-400 !opacity-100 !self-start !mt-0.5 !p-1 !bg-transparent !rounded-md !shrink-0 !transition-colors !duration-150;
+}
+
+.Toastify__close-button:hover {
+  @apply !text-gray-900 !bg-black/5;
+}
+
+.Toastify__close-button>svg {
+  @apply !w-3 !h-3;
+}
+
+/* ── SUCCESS ── */
+.Toastify__toast--success {
+  @apply !bg-[#f4fff8] !border !border-[#7dd3a8];
+}
+
+.Toastify__toast--success .Toastify__toast-icon {
+  background: linear-gradient(135deg, #48CA93 0%, #48BACA 100%) !important;
+  @apply !text-white;
+}
+
+/* ── ERROR ── */
+.Toastify__toast--error {
+  @apply !bg-[#FFF5F3] !border !border-[#fcb6b6];
+}
+
+.Toastify__toast--error .Toastify__toast-icon {
+  background: linear-gradient(135deg, #E88B76 0%, #CA5048 100%) !important;
+  @apply !text-white;
+}
+
+/* ── WARNING ── */
+.Toastify__toast--warning {
+  @apply !bg-[#FFF8EC] !border !border-[#fde09e];
+}
+
+.Toastify__toast--warning .Toastify__toast-icon {
+  background: linear-gradient(135deg, #FFC46B 0%, #FFA318 100%) !important;
+  @apply !text-white;
+}
+
+/* ── INFO / DEFAULT ── */
+.Toastify__toast--info,
+.Toastify__toast--default {
+  @apply !bg-[#F5F9FF] !border !border-[#bcd6f8];
+}
+
+.Toastify__toast--info .Toastify__toast-icon,
+.Toastify__toast--default .Toastify__toast-icon {
+  background: linear-gradient(135deg, #4DCAFF 0%, #4EA3E0 100%) !important;
+  @apply !text-white;
+}
+
+/* ── Toast text hierarchy ── */
+.Toastify__toast-body>div:last-child {
+  @apply !flex !flex-col !gap-1 !text-sm !font-semibold !text-black !leading-snug;
+  font-family: 'Figtree', var(--font-figtree), sans-serif !important;
+}
+
+/* Title — first child element (if multiple lines) */
+.Toastify__toast-body>div:last-child>*:first-child {
+  @apply !text-sm !font-semibold !text-black !leading-tight !tracking-normal;
+  font-family: 'Figtree', var(--font-figtree), sans-serif !important;
+}
+
+/* Description — second child element (if multiple lines) */
+.Toastify__toast-body>div:last-child>*:not(:first-child) {
+  @apply !text-sm !font-normal !text-slate-600 !leading-relaxed;
+  font-family: 'Figtree', var(--font-figtree), sans-serif !important;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .Toastify__toast-container--bottom-center {
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    bottom: 85px !important;
+    width: auto !important;
+  }
+}
+
+
+
+@media (min-width: 768px) {
+  .swiper-pagination-bullets-custom .swiper-pagination-bullet-active {
+    width: 24px !important;
+  }
+}
+
+/* Shimmer effect for Add To Cart (ATC) buttons on Product Detail Page (PDP) */
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-150%) skewX(-20deg);
+  }
+  21.56% {
+    transform: translateX(250%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(250%) skewX(-20deg);
+  }
+}
+
+.shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  animation: shimmer-sweep 10.2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.lucira-dot {
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.5) !important;
+  opacity: 1 !important;
+  transform: rotate(0deg);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  margin: 0 4px !important;
+  mix-blend-mode: exclusion;
+}
+
+.lucira-dot.swiper-pagination-bullet-active {
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 12C4.00795 12 12 4.00795 12 0C12 4.00795 19.992 12 24 12C19.992 12 12 19.992 12 24C12 20.0159 4.00795 12 0 12Z' fill='%23FFFFFF'/%3E%3C/svg%3E") !important;
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  transform: none;
+  mix-blend-mode: exclusion;
+}
+
+.swiper-pagination-clickable .swiper-pagination-bullet {
+  margin: 2px !important;
+}
+
+.thumbnails-swiper {
+  width: 100% !important;
+}
+
+.thumbnails-swiper .swiper-wrapper {
+  display: flex !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+}
+
+
+
+@keyframes dialog-pop-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes dialog-pop-out {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+}
+
+.animate-dialog-pop {
+  animation: dialog-pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-dialog-close {
+  animation: dialog-pop-out 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ==========================================================================
+   Responsive Horizontal Scroll for all Tables in PLP and Content blocks
+   ========================================================================== */
+.table-scroll-wrapper,
+.tw {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+.table-scroll-wrapper table,
+.tw table {
+  display: table !important;
+  width: 100% !important;
+  min-width: 520px;
+}
+
+.seo-content,
+.plp-description,
+.jewellery-emi-content {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   PhonePe Official Checkout Popup - Edge to Edge like Razorpay
+   ========================================================================== */
+div[id^="phonepe-transact-"],
+[class*="_phonepeSDK"][class*="frameWrap"] {
+  background: rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+div[id^="phonepe-transact-"] iframe,
+iframe[id*="phonepe-transact"],
+[class*="_phonepeSDK"] iframe,
+[class*="_phonepeSDK"] [class*="frame"],
+[class*="_phonepeSDK"] [class*="Container"] {
+  border: none !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35) !important;
+  overflow: hidden !important;
+  background-color: transparent !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+div[id^="phonepe-transact-"] iframe::-webkit-scrollbar,
+iframe[id*="phonepe-transact"]::-webkit-scrollbar,
+[class*="_phonepeSDK"] iframe::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+@media screen and (min-width: 601px) {
+  div[id^="phonepe-transact-"] iframe,
+  iframe[id*="phonepe-transact"],
+  [class*="_phonepeSDK"] iframe,
+  [class*="_phonepeSDK"] [class*="frame"],
+  [class*="_phonepeSDK"] [class*="Container"] {
+    width: 1180px !important;
+    max-width: min(1180px, 95vw) !important;
+    height: 715px !important;
+    max-height: min(715px, 94vh) !important;
+    border-radius: 24px !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  div[id^="phonepe-transact-"] iframe,
+  iframe[id*="phonepe-transact"],
+  [class*="_phonepeSDK"] iframe,
+  [class*="_phonepeSDK"] [class*="frame"],
+  [class*="_phonepeSDK"] [class*="Container"] {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 564px !important;
+    max-height: 90vh !important;
+    border-radius: 20px 20px 0 0 !important;
+  }
+}
+
+
