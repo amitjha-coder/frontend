@@ -583,10 +583,10 @@
               "items": [
                 {
                   "title": "Emerald",
-                  "url": "https://www.lucirajewelry.com/collections/emerald-lab-grown-diamond-engagement-bridal-rings",
+                  "url": "https://www.lucirajewelry.com/collections/engagement-rings-emerald",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "emerald-lab-grown-diamond-engagement-bridal-rings",
+                    "handle": "engagement-rings-emerald",
                     "productsCount": {
                       "count": 31
                     },
@@ -610,10 +610,10 @@
                 },
                 {
                   "title": "Marquise",
-                  "url": "https://www.lucirajewelry.com/collections/marquise-lab-grown-diamond-engagement-bridal-rings",
+                  "url": "https://www.lucirajewelry.com/collections/marquise-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "marquise-lab-grown-diamond-engagement-bridal-rings",
+                    "handle": "marquise-rings",
                     "productsCount": {
                       "count": 25
                     },
@@ -637,10 +637,10 @@
                 },
                 {
                   "title": "Oval",
-                  "url": "https://www.lucirajewelry.com/collections/oval-lab-grown-diamond-engagement-bridal-rings",
+                  "url": "https://www.lucirajewelry.com/collections/oval-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "oval-lab-grown-diamond-engagement-bridal-rings",
+                    "handle": "oval-rings",
                     "productsCount": {
                       "count": 32
                     },
@@ -691,10 +691,10 @@
                 },
                 {
                   "title": "Princess",
-                  "url": "https://www.lucirajewelry.com/collections/princess-lab-grown-diamond-engagement-bridal-rings",
+                  "url": "https://www.lucirajewelry.com/collections/princess-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "princess-lab-grown-diamond-engagement-bridal-rings",
+                    "handle": "princess-rings",
                     "productsCount": {
                       "count": 19
                     },
@@ -772,10 +772,10 @@
                 },
                 {
                   "title": "Cushion",
-                  "url": "https://www.lucirajewelry.com/collections/cushion-lab-grown-diamond-engagement-bridal-rings",
+                  "url": "https://www.lucirajewelry.com/collections/cushion-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "cushion-lab-grown-diamond-engagement-bridal-rings",
+                    "handle": "cushion-rings",
                     "productsCount": {
                       "count": 8
                     },
@@ -799,10 +799,10 @@
                 },
                 {
                   "title": "Special Cuts",
-                  "url": "https://www.lucirajewelry.com/collections/special-cuts-lab-grown-diamond-engagement-bridal-rings",
+                  "url": "https://www.lucirajewelry.com/collections/special-cuts-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "special-cuts-lab-grown-diamond-engagement-bridal-rings",
+                    "handle": "special-cuts-rings",
                     "productsCount": {
                       "count": 11
                     },
@@ -2073,10 +2073,10 @@
               "items": [
                 {
                   "title": "Cushion",
-                  "url": "https://www.lucirajewelry.com/collections/cushion-lab-grown-diamond-rings",
+                  "url": "https://www.lucirajewelry.com/collections/cushion-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "cushion-lab-grown-diamond-rings",
+                    "handle": "cushion-rings",
                     "productsCount": {
                       "count": 11
                     },
@@ -2100,10 +2100,10 @@
                 },
                 {
                   "title": "Emerald",
-                  "url": "https://www.lucirajewelry.com/collections/emerald-lab-grown-diamond-rings",
+                  "url": "https://www.lucirajewelry.com/collections/emerald-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "emerald-lab-grown-diamond-rings",
+                    "handle": "emerald-rings",
                     "productsCount": {
                       "count": 47
                     },
@@ -2235,10 +2235,10 @@
                 },
                 {
                   "title": "Oval",
-                  "url": "https://www.lucirajewelry.com/collections/oval-lab-grown-diamond-rings",
+                  "url": "https://www.lucirajewelry.com/collections/oval-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "oval-lab-grown-diamond-rings",
+                    "handle": "oval-rings",
                     "productsCount": {
                       "count": 61
                     },
@@ -2262,10 +2262,10 @@
                 },
                 {
                   "title": "Princess",
-                  "url": "https://www.lucirajewelry.com/collections/princess-lab-grown-diamond-rings",
+                  "url": "https://www.lucirajewelry.com/collections/princess-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "princess-lab-grown-diamond-rings",
+                    "handle": "princess-rings",
                     "productsCount": {
                       "count": 26
                     },
@@ -2289,10 +2289,10 @@
                 },
                 {
                   "title": "Special Cut",
-                  "url": "https://www.lucirajewelry.com/collections/special-cuts-lab-grown-diamond-rings",
+                  "url": "https://www.lucirajewelry.com/collections/special-cuts-rings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "special-cuts-lab-grown-diamond-rings",
+                    "handle": "special-cuts-rings",
                     "productsCount": {
                       "count": 16
                     },
@@ -3253,10 +3253,10 @@
                 },
                 {
                   "title": "Emerald",
-                  "url": "https://www.lucirajewelry.com/collections/emerald-lab-grown-diamond-earrings",
+                  "url": "https://www.lucirajewelry.com/collections/earrings-emerald",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "emerald-lab-grown-diamond-earrings",
+                    "handle": "earrings-emerald",
                     "productsCount": {
                       "count": 18
                     },
@@ -3307,10 +3307,10 @@
                 },
                 {
                   "title": "Cushion",
-                  "url": "https://www.lucirajewelry.com/collections/cushion-lab-grown-diamond-earrings",
+                  "url": "https://www.lucirajewelry.com/collections/earrings-cushion",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "cushion-lab-grown-diamond-earrings",
+                    "handle": "earrings-cushion",
                     "productsCount": {
                       "count": 12
                     },
@@ -3361,10 +3361,10 @@
                 },
                 {
                   "title": "Pear",
-                  "url": "https://www.lucirajewelry.com/collections/pear-lab-grown-diamond-earrings",
+                  "url": "https://www.lucirajewelry.com/collections/earrings-pear",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "pear-lab-grown-diamond-earrings",
+                    "handle": "earrings-pear",
                     "productsCount": {
                       "count": 52
                     },
@@ -3388,10 +3388,10 @@
                 },
                 {
                   "title": "Princess",
-                  "url": "https://www.lucirajewelry.com/collections/princess-lab-grown-diamond-earrings",
+                  "url": "https://www.lucirajewelry.com/collections/princess-cut-diamond-earrings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "princess-lab-grown-diamond-earrings",
+                    "handle": "princess-cut-diamond-earrings",
                     "productsCount": {
                       "count": 19
                     },
@@ -3415,10 +3415,10 @@
                 },
                 {
                   "title": "Special Cuts",
-                  "url": "https://www.lucirajewelry.com/collections/special-cuts-lab-grown-diamond-earrings",
+                  "url": "https://www.lucirajewelry.com/collections/earrings-special-cuts",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "special-cuts-lab-grown-diamond-earrings",
+                    "handle": "earrings-special-cuts",
                     "productsCount": {
                       "count": 15
                     },
@@ -3449,10 +3449,10 @@
               "items": [
                 {
                   "title": "Yellow Gold",
-                  "url": "https://www.lucirajewelry.com/collections/earrings-yellow-gold",
+                  "url": "https://www.lucirajewelry.com/collections/yellow-gold-earrings",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "earrings-yellow-gold",
+                    "handle": "yellow-gold-earrings",
                     "productsCount": {
                       "count": 636
                     },
@@ -3730,10 +3730,10 @@
             },
             {
               "title": "Earrings Yellow Gold",
-              "url": "https://www.lucirajewelry.com/collections/earrings-yellow-gold",
+              "url": "https://www.lucirajewelry.com/collections/yellow-gold-earrings",
               "resource": {
                 "__typename": "Collection",
-                "handle": "earrings-yellow-gold",
+                "handle": "yellow-gold-earrings",
                 "productsCount": {
                   "count": 636
                 },
@@ -5870,10 +5870,10 @@
                 },
                 {
                   "title": "Heart",
-                  "url": "https://www.lucirajewelry.com/collections/heart-lab-grown-diamond-solitaires",
+                  "url": "https://www.lucirajewelry.com/collections/solitaires-heart",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "heart-lab-grown-diamond-solitaires",
+                    "handle": "solitaires-heart",
                     "productsCount": {
                       "count": 7
                     },
@@ -5897,10 +5897,10 @@
                 },
                 {
                   "title": "Oval",
-                  "url": "https://www.lucirajewelry.com/collections/oval-lab-grown-diamond-solitaires",
+                  "url": "https://www.lucirajewelry.com/collections/solitaires-oval",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "oval-lab-grown-diamond-solitaires",
+                    "handle": "solitaires-oval",
                     "productsCount": {
                       "count": 38
                     },
@@ -6005,10 +6005,10 @@
                 },
                 {
                   "title": "Pear",
-                  "url": "https://www.lucirajewelry.com/collections/pear-lab-grown-diamond-solitaires",
+                  "url": "https://www.lucirajewelry.com/collections/solitaires-pear",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "pear-lab-grown-diamond-solitaires",
+                    "handle": "solitaires-pear",
                     "productsCount": {
                       "count": 58
                     },
@@ -6032,10 +6032,10 @@
                 },
                 {
                   "title": "Cushion",
-                  "url": "https://www.lucirajewelry.com/collections/cushion-lab-grown-diamond-solitaires",
+                  "url": "https://www.lucirajewelry.com/collections/solitaires-cushion",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "cushion-lab-grown-diamond-solitaires",
+                    "handle": "solitaires-cushion",
                     "productsCount": {
                       "count": 20
                     },
@@ -6059,10 +6059,10 @@
                 },
                 {
                   "title": "Special Cuts",
-                  "url": "https://www.lucirajewelry.com/collections/special-cuts-lab-grown-diamond-solitaires",
+                  "url": "https://www.lucirajewelry.com/collections/solitaires-special-cuts",
                   "resource": {
                     "__typename": "Collection",
-                    "handle": "special-cuts-lab-grown-diamond-solitaires",
+                    "handle": "solitaires-special-cuts",
                     "productsCount": {
                       "count": 9
                     },

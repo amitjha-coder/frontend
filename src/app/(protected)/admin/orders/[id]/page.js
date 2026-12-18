@@ -20,7 +20,9 @@ import {
   Calendar,
   Download,
   ShieldCheck,
-  Info
+  Info,
+  Coins,
+  ArrowRight
 } from "lucide-react";
 import Image from "next/image";
 import shopifyLoader from "@/utils/shopifyLoader";
@@ -31,6 +33,7 @@ import { useSelector } from "react-redux";
 import { apiFetch, downloadOrderInvoice } from "@/lib/api";
 import { SpecChips, SpecCompareTable } from "@/components/dashboard/OrderSpecsCard";
 import { getOrderImage } from "@/lib/utils";
+import { isOrderCancelled } from "@/lib/order-status";
 import { shopifyStorefrontFetch, toShopifyGid } from "@/lib/shopify-client";
 
 function getClickpostTrackingUrl(waybill, cpId, isReverse = false, ref = null) {
@@ -233,6 +236,10 @@ export default function OrderDetailsPage() {
   const handleReturnClick = () => {
     if (isCancelled) {
       toast.info("This order has been cancelled and cannot be returned");
+      return;
+    }
+    if (isDgrpOrder) {
+      toast.info("Double Gold Rate Protection orders are eligible for exchange only; money-back refunds do not apply.");
       return;
     }
     if (String(order.fulfillmentStatus || "").toUpperCase() !== 'FULFILLED') {
@@ -561,15 +568,7 @@ export default function OrderDetailsPage() {
 
   // Map Shopify, custom ERP & ClickPost live courier tracking to stage index
   let currentStageIndex = 0;
-  const isCancelled = Boolean(
-    order.cancelledAt || 
-    order.cancelled_at || 
-    order.cancelReason || 
-    order.cancel_reason || 
-    order.status === 'Cancelled' || 
-    order.status === 'Canceled' ||
-    (typeof order.status === 'string' && order.status.toUpperCase() === 'CANCELLED')
-  );
+  const isCancelled = isOrderCancelled(order);
   const status = (order.fulfillmentStatus || "").toUpperCase();
   const fStatus = (order.financialStatus || "").toUpperCase();
 
@@ -713,6 +712,61 @@ export default function OrderDetailsPage() {
   const displayStages = isReverse ? reverseStages : stages;
   const activeCurrentIndex = isReverse ? currentReverseStageIndex : currentStageIndex;
   const showInvoiceButton = hasInvoice && !isCancelled;
+  const isOrderFulfilled = String(order.fulfillmentStatus || "").toUpperCase() === "FULFILLED";
+
+  // DGRP plan resolution
+  const noteAttrs = order.noteAttributes || order.customAttributes || [];
+  const attrsMap = {};
+  if (Array.isArray(noteAttrs)) {
+    noteAttrs.forEach((a) => {
+      attrsMap[a.name || a.key] = a.value;
+    });
+  }
+  const tagsStr = typeof order.tags === "string" ? order.tags : Array.isArray(order.tags) ? order.tags.join(",") : "";
+  const hasDgrpTag = tagsStr.includes("DGRP") || tagsStr.includes("LOCK_AND_KEY");
+  const isDgrpLineItem = (item, properties) => {
+    const title = (item.title || item.name || "").toLowerCase();
+    if (title.includes("lock & key") || title.includes("dgrp")) return true;
+    return Boolean(
+      properties["_Plan Type"]?.includes("Lock & Key") ||
+      properties["Plan Type"]?.includes("Lock & Key") ||
+      properties["_dgrp_plan_code"] ||
+      properties["_dgrp_enrolled"]
+    );
+  };
+  const hasDgrpLineItem = (order.lineItems || []).some((item) => {
+    const rawProps = item.properties || item.customAttributes || [];
+    const props = Array.isArray(rawProps)
+      ? rawProps.reduce((acc, p) => ({ ...acc, [p.key || p.name]: p.value }), {})
+      : rawProps;
+    return isDgrpLineItem(item, props);
+  });
+
+  const isDgrpOrder = Boolean(
+    order.isDgrp ||
+    order.dgrpPlan ||
+    hasDgrpTag ||
+    attrsMap["payment_gateway"] === "DGRP" ||
+    Boolean(attrsMap["dgrp_plan_code"]) ||
+    hasDgrpLineItem
+  );
+
+  const dgrpPlan = order.dgrpPlan;
+  const dgrpPlanCode = dgrpPlan?.plan_code || attrsMap["dgrp_plan_code"] || null;
+  const dgrpLockedRate = dgrpPlan?.financials?.locked_gold_rate || attrsMap["dgrp_locked_gold_rate"] || null;
+  const dgrpTenure = dgrpPlan?.financials?.installment_tenure_months || attrsMap["dgrp_tenure_months"] || 6;
+  const dgrpAdvance = dgrpPlan?.financials?.advance_amount || attrsMap["dgrp_advance_amount"] || (order.totalPrice?.amount ? Math.round(Number(order.totalPrice.amount) * 0.10) : null);
+  const dgrpPending = dgrpPlan?.financials?.amount_pending || attrsMap["dgrp_pending_balance"] || (order.totalPrice?.amount && dgrpAdvance ? Number(order.totalPrice.amount) - Number(dgrpAdvance) : null);
+  const dgrpMonthlyEmi = dgrpPlan?.financials?.monthly_installment || attrsMap["dgrp_monthly_emi"] || (dgrpPending ? Math.round(Number(dgrpPending) / Number(dgrpTenure)) : null);
+  const dgrpStatus = dgrpPlan?.financials?.status || (String(order.financialStatus || "").toUpperCase() === "PAID" ? "completed" : "active");
+  const dgrpNextIns = dgrpPlan?.live_metrics?.next_installment || dgrpPlan?.installments?.find((ins) => ins.status === "pending");
+  const isDgrpPaymentComplete =
+    !isDgrpOrder ||
+    ["completed", "pre_closed", "dispatched", "delivered"].includes(dgrpStatus) ||
+    String(order.financialStatus || "").toLowerCase() === "paid" ||
+    isDelivered ||
+    isOrderFulfilled;
+  const isDgrpPaymentPending = isDgrpOrder && !isCancelled && !isDgrpPaymentComplete;
 
   // ── Customer-facing summary (first fold) ──
   const fmtShort = (d) => (d && !isNaN(new Date(d).getTime()) ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : null);
@@ -728,33 +782,39 @@ export default function OrderDetailsPage() {
   ];
   const headline = isCancelled
     ? "This order was cancelled"
-    : isReverse
-      ? (currentReverseStageIndex >= 3 ? "Your return has reached us" : "Your return is on its way back")
-      : [
-          "Your order is confirmed",
-          "Your jewellery is being crafted",
-          "Your jewellery is being crafted",
-          "Your jewellery is being crafted",
-          "Your jewellery is being crafted",
-          "Your order is invoiced",
-          "Your order has been dispatched",
-          "Your order is on its way",
-          "Out for delivery today",
-          "Your order has been delivered",
-        ][currentStageIndex];
+    : isDgrpPaymentPending
+      ? "Your DGRP plan is active"
+      : isReverse
+        ? (currentReverseStageIndex >= 3 ? "Your return has reached us" : "Your return is on its way back")
+        : [
+            "Your order is confirmed",
+            "Your jewellery is being crafted",
+            "Your jewellery is being crafted",
+            "Your jewellery is being crafted",
+            "Your jewellery is being crafted",
+            "Your order is invoiced",
+            "Your order has been dispatched",
+            "Your order is on its way",
+            "Out for delivery today",
+            "Your order has been delivered",
+          ][currentStageIndex];
   const headlineDetail = isCancelled
     ? (order.cancelledAt ? `Cancelled on ${fmtLong(order.cancelledAt)}` : null)
-    : isReverse
-      ? (clickpostData?.tracking?.latest_status?.status || "Reverse pickup in progress")
-      : currentStageIndex >= 9
-        ? (order.returnDeadline && new Date(order.returnDeadline) >= new Date()
-            ? `Delivered ${fmtShort(stageDates[9]) || ""} · returns open until ${fmtShort(order.returnDeadline)}`.replace("Delivered  ·", "Delivered ·")
-            : `Delivered ${fmtShort(stageDates[9]) || ""}`.trim())
-        : currentStageIndex >= 6
-          ? (clickpostData?.tracking?.additional?.courier_partner_edd ? `Expected by ${fmtShort(clickpostData.tracking.additional.courier_partner_edd)}` : `Dispatched ${fmtShort(stageDates[6]) || ""}`.trim())
-          : stageDates[6] ? `Expected dispatch by ${fmtShort(stageDates[6])}` : null;
+    : isDgrpPaymentPending
+      ? "Order tracking begins after all plan payments are completed"
+      : isReverse
+        ? (clickpostData?.tracking?.latest_status?.status || "Reverse pickup in progress")
+        : currentStageIndex >= 9
+          ? (isDgrpOrder
+              ? `Delivered ${fmtShort(stageDates[9]) || ""} · Exchange only (no refund)`.replace("Delivered  ·", "Delivered ·")
+              : order.returnDeadline && new Date(order.returnDeadline) >= new Date()
+                ? `Delivered ${fmtShort(stageDates[9]) || ""} · returns open until ${fmtShort(order.returnDeadline)}`.replace("Delivered  ·", "Delivered ·")
+                : `Delivered ${fmtShort(stageDates[9]) || ""}`.trim())
+          : currentStageIndex >= 6
+            ? (clickpostData?.tracking?.additional?.courier_partner_edd ? `Expected by ${fmtShort(clickpostData.tracking.additional.courier_partner_edd)}` : `Dispatched ${fmtShort(stageDates[6]) || ""}`.trim())
+            : stageDates[6] ? `Expected dispatch by ${fmtShort(stageDates[6])}` : null;
   const trackUrl = clickpostData?.clickpostUrl || order.trackingInfo?.trackingUrl || null;
-  const showTrackButton = Boolean(trackUrl) && !isCancelled && (isReverse || currentStageIndex >= 6 || clickpostData?.waybill);
+  const showTrackButton = Boolean(trackUrl) && !isCancelled && !isDgrpPaymentPending && (isReverse || currentStageIndex >= 6 || clickpostData?.waybill);
   const [showFullJourney, setShowFullJourney] = [showDetailedJourney, setShowDetailedJourney];
 
   const isInsuranceLine = (item) =>
@@ -783,8 +843,7 @@ export default function OrderDetailsPage() {
     .filter((v, i, a) => a.indexOf(v) === i)
     .join(", ");
 
-  const isOrderFulfilled = String(order.fulfillmentStatus || "").toUpperCase() === "FULFILLED";
-  const canRequestReturn = !isCancelled && !isReverse && (isOrderFulfilled || isDelivered) &&
+  const canRequestReturn = !isDgrpOrder && !isCancelled && !isReverse && (isOrderFulfilled || isDelivered) &&
     (!order.returnDeadline || new Date(order.returnDeadline) >= new Date());
   const activeStageDates = isReverse ? reverseStageDates : stageDates;
   const isReverseDelivered = isReverse && activeCurrentIndex >= 4;
@@ -823,40 +882,48 @@ export default function OrderDetailsPage() {
   return (
     <div className="font-figtree space-y-5 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* ══════════ Status panel: where is my order? ══════════ */}
-      <section className={`${sectionCard} overflow-hidden`}>
-        <div className="p-5 sm:p-7 flex flex-col lg:flex-row lg:items-start justify-between gap-5">
+      <section className={`${sectionCard} overflow-hidden font-figtree`}>
+        <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="min-w-0">
-            <nav className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500" aria-label="Breadcrumb">
-              <Link prefetch={false} href="/admin/orders" className="inline-flex items-center gap-1 hover:text-primary transition-colors">
+            <nav className="flex items-center gap-1.5 text-xs text-zinc-500" aria-label="Breadcrumb">
+              <Link prefetch={false} href="/admin/orders" className="inline-flex items-center gap-1 hover:text-zinc-900 transition-colors">
                 <ChevronLeft size={14} /> Your orders
               </Link>
               <span className="text-zinc-300">/</span>
-              <span className="text-zinc-700">Order #{order.orderNumber}</span>
+              <span className="text-zinc-700 font-medium">Order #{order.orderNumber}</span>
             </nav>
-            <h2 className={`font-abhaya text-[28px] md:text-[34px] font-bold leading-tight mt-2 ${isCancelled ? "text-red-800" : "text-primary"}`}>
+
+            <h2 className={`font-figtree text-[22px] sm:text-[24px] font-semibold tracking-[-0.015em] leading-snug mt-2 ${isCancelled ? "text-red-700" : "text-zinc-900"}`}>
               {headline}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-600">
+
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-zinc-500">
               {headlineDetail && (
-                <span className="inline-flex items-center gap-1.5">
-                  {isDelivered && !isReverse ? <CheckCircle2 size={15} className="text-emerald-600" /> : <Clock size={15} className="text-zinc-400" />}
+                <span className="inline-flex items-center gap-1.5 text-zinc-700">
+                  {isDelivered && !isReverse ? <CheckCircle2 size={14} className="text-emerald-600 shrink-0" /> : <Clock size={14} className="text-zinc-400 shrink-0" />}
                   {headlineDetail}
                 </span>
               )}
-              <span className="text-zinc-400">Placed {fmtLong(order.processedAt)}</span>
-              {order.invoice?.documentNo && !isCancelled && <span className="text-zinc-400">Invoice {order.invoice.documentNo}</span>}
+              {headlineDetail && <span className="text-zinc-300" aria-hidden="true">·</span>}
+              <span>Placed {fmtLong(order.processedAt)}</span>
+              {order.invoice?.documentNo && !isCancelled && (
+                <>
+                  <span className="text-zinc-300" aria-hidden="true">·</span>
+                  <span>Invoice {order.invoice.documentNo}</span>
+                </>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 w-full lg:w-auto lg:justify-end shrink-0">
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto sm:justify-end shrink-0">
             {showInvoiceButton && (
               <button
                 type="button"
                 onClick={handleDownloadInvoice}
                 disabled={downloadingInvoice}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-primary hover:opacity-95 text-primary-foreground rounded-xl text-[13px] font-semibold shadow-[0_8px_20px_rgba(90,65,63,0.18)] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-primary hover:opacity-95 text-primary-foreground rounded-lg text-[13px] font-medium transition-opacity disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
-                {downloadingInvoice ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                {downloadingInvoice ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
                 {downloadingInvoice ? "Preparing…" : "Invoice"}
               </button>
             )}
@@ -865,28 +932,28 @@ export default function OrderDetailsPage() {
                 href={trackUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-semibold transition-all ${
+                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-medium transition-colors ${
                   showInvoiceButton
-                    ? "bg-white border border-primary/25 text-primary hover:bg-secondary/60"
-                    : "bg-primary text-primary-foreground hover:opacity-95 shadow-[0_8px_20px_rgba(90,65,63,0.18)]"
+                    ? "bg-white border border-zinc-200 text-zinc-800 hover:bg-zinc-50"
+                    : "bg-primary text-primary-foreground hover:opacity-95"
                 }`}
               >
-                <Truck size={16} /> {isReverse ? "Track return" : "Track"}
+                <Truck size={14} /> {isReverse ? "Track return" : "Track"}
               </a>
             )}
             <a
-              href="https://wa.me/+917304464910"
+              href="https://wa.me/+917304029488"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-semibold bg-white border border-zinc-200 text-zinc-700 hover:border-primary/30 hover:text-primary transition-all"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-medium border border-zinc-200 text-zinc-700 hover:bg-zinc-50 transition-colors"
             >
-              <HelpCircle size={16} /> Help
+              <HelpCircle size={14} /> Help
             </a>
           </div>
         </div>
 
         {isCancelled ? (
-          <div className="mx-5 sm:mx-7 mb-5 sm:mb-7 bg-red-50/70 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2.5">
+          <div className="mx-5 sm:mx-6 mb-5 sm:mb-6 bg-red-50/70 text-red-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2.5">
             <AlertCircle size={16} className="shrink-0 text-red-500" />
             <span>
               {order.cancelReason
@@ -895,185 +962,116 @@ export default function OrderDetailsPage() {
               Any payment made will be refunded to your original payment method.
             </span>
           </div>
-        ) : (
-          <div className="px-5 sm:px-7 pb-5 sm:pb-6 border-t border-zinc-100 pt-5">
-            {!isReverse && (
-              <div className="grid grid-cols-5 gap-1.5 sm:gap-3" aria-label={`Order progress: ${phases[phaseIndex].label}`}>
-                {phases.map((p, i) => {
-                  const done = i <= phaseIndex;
-                  const current = i === phaseIndex;
-                  return (
-                    <div key={p.label} className="min-w-0">
-                      <div className={`h-1.5 rounded-full transition-all duration-500 ${done ? (isDelivered ? "bg-emerald-600" : "bg-primary") : "bg-zinc-100"}`} />
-                      <p className={`mt-2 text-[11px] sm:text-[13px] leading-tight truncate ${current ? "font-bold text-zinc-900" : done ? "font-semibold text-zinc-700" : "font-medium text-zinc-400"}`}>
-                        {p.label}
-                      </p>
-                      <p className={`text-[10px] sm:text-xs mt-0.5 truncate ${current ? "text-primary font-semibold" : "text-zinc-400"}`}>
-                        {done ? (p.date || "") : (p.date ? `Est. ${p.date}` : "")}
-                      </p>
-                    </div>
-                  );
-                })}
+        ) : isDgrpPaymentPending ? (
+          <div className="px-5 sm:px-6 pb-5 sm:pb-6 border-t border-zinc-100 pt-4">
+            <div className="rounded-lg bg-[#FAFAFA] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start sm:items-center gap-2.5 text-xs sm:text-[13px] text-zinc-700">
+                <Coins size={15} className="text-primary shrink-0 mt-0.5 sm:mt-0" />
+                <span>
+                  Order tracking and dispatch will begin once your final DGRP payment is completed. Your order will be delivered within 20 days of your final payment.
+                </span>
               </div>
+              <Link
+                prefetch={false}
+                href={`/admin/digi-gold${dgrpPlanCode ? `?plan=${dgrpPlanCode}` : ""}`}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-zinc-800 hover:bg-zinc-50 text-xs font-medium shrink-0 whitespace-nowrap transition-colors"
+              >
+                <span>Pay / View Plan</span>
+                <ArrowRight size={13} />
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="px-5 sm:px-6 pb-5 sm:pb-6 border-t border-zinc-100 pt-5">
+            {!isReverse && (
+              <>
+                {/* Mobile: single clean progress bar + current stage */}
+                <div className="sm:hidden" aria-label={`Order progress: ${phases[phaseIndex].label}`}>
+                  <div className="flex items-baseline justify-between gap-2 text-xs mb-2">
+                    <span className="font-semibold text-zinc-900">{phases[phaseIndex].label}</span>
+                    <span className="text-zinc-500 tabular-nums">
+                      Step {phaseIndex + 1} of {phases.length}
+                      {phases[phaseIndex].date ? ` · ${phases[phaseIndex].date}` : ""}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-zinc-200 overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-500 bg-emerald-600"
+                      style={{ width: `${((phaseIndex + 1) / phases.length) * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Tablet / Desktop: 5-step horizontal bar */}
+                <div className="hidden sm:grid sm:grid-cols-5 gap-4" aria-label={`Order progress: ${phases[phaseIndex].label}`}>
+                  {phases.map((p, i) => {
+                    const done = i <= phaseIndex;
+                    const current = i === phaseIndex;
+                    return (
+                      <div key={p.label} className="min-w-0">
+                        <div className={`h-[3px] rounded-full transition-colors ${done ? "bg-emerald-600" : "bg-zinc-200"}`} />
+                        <p className={`mt-2.5 text-[13px] leading-tight truncate ${current ? "font-semibold text-zinc-900" : done ? "font-medium text-zinc-700" : "text-zinc-400"}`}>
+                          {p.label}
+                        </p>
+                        <p className={`text-xs mt-0.5 truncate tabular-nums ${current ? "text-zinc-600" : "text-zinc-400"}`}>
+                          {done ? (p.date || "") : (p.date ? `Est. ${p.date}` : "")}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
             )}
 
-            {(isReverse || showFullJourney) && (<>
-        {/* Desktop Timeline (md and up) */}
-        <div className={`hidden md:block pt-2 pb-2 ${!isReverse ? "mt-8 pt-8 border-t border-zinc-100" : ""}`}>
-          {/* Milestone Steps with centered connecting lines */}
-          <div className="flex w-full">
-            {displayStages.map((stage, index) => {
-              const isCompleted = index <= activeCurrentIndex;
-              const isCurrent = index === activeCurrentIndex;
+            {(isReverse || showFullJourney) && (
+              <div className={!isReverse ? "mt-5 pt-4 border-t border-zinc-100" : ""}>
+                <ol className="space-y-2.5">
+                  {displayStages.map((stage, index) => {
+                    const isCompleted = index <= activeCurrentIndex;
+                    const isCurrent = index === activeCurrentIndex;
+                    const stageDate = activeStageDates[index]
+                      ? activeStageDates[index].toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+                      : !isReverse && isCurrent && order.documentDate
+                        ? new Date(order.documentDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+                        : "";
 
-              return (
-                <div key={stage} className="flex-1 min-w-0 flex flex-col items-center text-center px-1">
-                  {/* Circle Node & Connecting Line Row */}
-                  <div className="relative w-full h-6 flex items-center justify-center mb-2.5">
-                    {/* Connecting line to the next circle */}
-                    {index < displayStages.length - 1 && (
-                      <div className="absolute top-1/2 -translate-y-1/2 left-1/2 w-full h-[2px] bg-zinc-100 z-0">
-                        <div
-                          className={`h-full transition-all duration-500 ease-out ${
-                            index < activeCurrentIndex
-                              ? isReverse
-                                ? "bg-amber-600"
-                                : isDelivered
-                                  ? "bg-emerald-600"
-                                  : "bg-zinc-900"
-                              : "w-0"
-                          }`}
-                          style={{ width: index < activeCurrentIndex ? "100%" : "0%" }}
-                        />
-                      </div>
-                    )}
-
-                    {/* The Circle */}
-                    <div
-                      className={`relative z-10 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 ${
-                        isCompleted
-                          ? isReverse
-                            ? "size-4 bg-amber-600 text-white"
-                            : isDelivered
-                              ? "size-4 bg-emerald-600 text-white"
-                              : "size-4 bg-zinc-900 text-white"
-                          : "size-2.5 bg-white border-2 border-zinc-200"
-                      }`}
-                    >
-                      {isCompleted ? (
-                        <Check size={9} strokeWidth={3} className="text-white" />
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {/* Clean Stage Label */}
-                  <p
-                    className={`text-[11px] leading-tight transition-colors ${
-                      isCurrent
-                        ? "text-zinc-900 font-semibold"
-                        : isCompleted
-                          ? "text-zinc-700 font-medium"
-                          : "text-zinc-400 font-normal"
-                    }`}
-                  >
-                    {stage}
-                  </p>
-
-                  {/* Date for stage */}
-                  {activeStageDates[index] ? (
-                    <span className={`text-[10px] ${isCurrent ? 'text-zinc-800 font-semibold' : 'text-zinc-500 font-medium'} mt-1`}>
-                      {activeStageDates[index].toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
-                    </span>
-                  ) : !isReverse && isCurrent && order.documentDate ? (
-                    <span className="text-[10px] text-zinc-500 font-medium mt-1">
-                      {new Date(order.documentDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
-                    </span>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Mobile Stepper Timeline (below md) */}
-        <div className={`md:hidden pt-1 ${!isReverse ? "mt-6 pt-6 border-t border-zinc-100" : ""}`}>
-          <div className="relative pl-2">
-            {/* Vertical Track Line */}
-            <div className="absolute left-[17px] top-2.5 bottom-2.5 w-[2px] bg-zinc-100 rounded-full overflow-hidden">
-              <div
-                className={`w-full transition-all duration-700 ease-out ${
-                  isReverse ? "bg-amber-600" : isDelivered ? "bg-emerald-600" : "bg-zinc-900"
-                }`}
-                style={{ height: `${(activeCurrentIndex / (displayStages.length - 1)) * 100}%` }}
-              />
-            </div>
-
-            <div className="space-y-4 relative z-10">
-              {displayStages.map((stage, index) => {
-                const isCompleted = index <= activeCurrentIndex;
-                const isCurrent = index === activeCurrentIndex;
-
-                return (
-                  <div key={stage} className="flex items-center gap-3.5">
-                    <div className="w-5 flex items-center justify-center shrink-0">
-                      <div
-                        className={`rounded-full flex items-center justify-center transition-all duration-300 shrink-0 ${
-                          isCompleted
-                            ? isReverse
-                              ? "size-4 bg-amber-600 text-white"
-                              : isDelivered
-                                ? "size-4 bg-emerald-600 text-white"
-                                : "size-4 bg-zinc-900 text-white"
-                            : "size-2.5 bg-white border-2 border-zinc-200"
-                        }`}
-                      >
-                        {isCompleted ? (
-                          <Check size={9} strokeWidth={3} className="text-white" />
-                        ) : null}
-                      </div>
-                    </div>
-
-                    <div className="flex-1 flex items-baseline justify-between gap-2">
-                      <p
-                        className={`text-xs ${
-                          isCurrent
-                            ? "text-zinc-900 font-semibold"
-                            : isCompleted
-                              ? "text-zinc-700 font-medium"
-                              : "text-zinc-400 font-normal"
-                        }`}
-                      >
-                        {stage}
-                      </p>
-
-                      {activeStageDates[index] ? (
-                        <span className={`text-[11px] ${isCurrent ? 'text-zinc-800 font-semibold' : 'text-zinc-500 font-medium'}`}>
-                          {activeStageDates[index].toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
-                        </span>
-                      ) : !isReverse && isCurrent && order.documentDate ? (
-                        <span className="text-[11px] text-zinc-500 font-medium">
-                          {new Date(order.documentDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-        </div>
-            </>)}
+                    return (
+                      <li key={stage} className="flex items-center justify-between gap-4 text-[13px]">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`size-2 rounded-full shrink-0 ${
+                              isCompleted
+                                ? isReverse
+                                  ? "bg-amber-600"
+                                  : "bg-emerald-600"
+                                : "bg-zinc-200"
+                            }`}
+                          />
+                          <span className={isCurrent ? "font-semibold text-zinc-900" : isCompleted ? "text-zinc-700" : "text-zinc-400"}>
+                            {stage}
+                          </span>
+                        </div>
+                        {stageDate && (
+                          <span className={`text-xs tabular-nums shrink-0 ${isCurrent ? "text-zinc-700 font-medium" : "text-zinc-400"}`}>
+                            {stageDate}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
 
             {!isReverse && (
               <button
                 type="button"
                 onClick={() => setShowFullJourney((v) => !v)}
                 aria-expanded={showFullJourney}
-                className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 focus:outline-none transition-colors cursor-pointer"
               >
-                <ChevronDown size={15} className={`transition-transform ${showFullJourney ? "rotate-180" : ""}`} />
-                {showFullJourney ? "Hide detailed journey" : `See all ${stages.length} steps`}
+                <ChevronDown size={14} className={`transition-transform ${showFullJourney ? "rotate-180" : ""}`} />
+                {showFullJourney ? "Hide tracking details" : "View tracking details"}
               </button>
             )}
           </div>
@@ -1081,7 +1079,7 @@ export default function OrderDetailsPage() {
       </section>
 
       {/* ClickPost Courier & Delivery Tracking Details */}
-      {(clickpostData?.waybill || clickpostData?.clickpostUrl || clickpostData?.tracking) && (
+      {!isDgrpPaymentPending && (clickpostData?.waybill || clickpostData?.clickpostUrl || clickpostData?.tracking) && (
         isReverse || currentStageIndex >= 6 || (clickpostData.tracking?.scans && clickpostData.tracking.scans.length > 0) ? (
           <div className="bg-white rounded-2xl border border-zinc-100 p-6 md:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-100">
@@ -1242,6 +1240,103 @@ export default function OrderDetailsPage() {
       {/* ══════════ Main: items (left) + order info (right, sticky) ══════════ */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] gap-5 md:gap-6 items-start">
         <div className="space-y-5 md:space-y-6 min-w-0">
+          {/* ── DGRP plan ── */}
+          {isDgrpOrder && (
+            <section className={`${sectionCard} overflow-hidden`}>
+              <div className="px-5 sm:px-7 py-4 sm:py-5 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FAF7F5] text-primary border border-[#EDE3DA]">
+                    <Coins size={18} className="text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base sm:text-lg font-bold text-primary leading-tight">
+                      DGRP Plan
+                    </h3>
+                    <p className="text-xs text-zinc-500 mt-0.5">
+                      Protected under 10% Advance Double Gold Rate Protection.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+                  {dgrpPlanCode && (
+                    <span className="font-mono text-[11px] font-semibold text-zinc-600 bg-zinc-50 border border-zinc-200 px-2.5 py-1 rounded-lg">
+                      {dgrpPlanCode}
+                    </span>
+                  )}
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                      dgrpStatus === "pre_closed"
+                        ? "bg-purple-50 text-purple-700 border-purple-200"
+                        : dgrpStatus === "completed"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    }`}
+                  >
+                    <ShieldCheck size={12} />
+                    {dgrpStatus === "pre_closed"
+                      ? "Pre-Closed"
+                      : dgrpStatus === "completed"
+                      ? "Fully Paid"
+                      : "Active Price Lock"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-5 sm:p-7 space-y-5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {dgrpLockedRate && (
+                    <div className="rounded-xl bg-[#FAF7F5] p-3.5 border border-[#EDE3DA]">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Locked Gold Rate</span>
+                      <span className="text-sm sm:text-base font-bold text-zinc-900 mt-1 block truncate tabular-nums">
+                        ₹{Number(dgrpLockedRate).toLocaleString("en-IN")}/gm
+                      </span>
+                    </div>
+                  )}
+                  {dgrpAdvance && (
+                    <div className="rounded-xl bg-[#FAF7F5] p-3.5 border border-[#EDE3DA]">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500">10% Advance Paid</span>
+                      <span className="text-sm sm:text-base font-bold text-emerald-700 mt-1 block truncate tabular-nums">
+                        ₹{Number(dgrpAdvance).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  )}
+                  {dgrpMonthlyEmi && (
+                    <div className="rounded-xl bg-[#FAF7F5] p-3.5 border border-[#EDE3DA]">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Monthly EMI</span>
+                      <span className="text-sm sm:text-base font-bold text-zinc-900 mt-1 block truncate tabular-nums">
+                        ₹{Number(dgrpMonthlyEmi).toLocaleString("en-IN")}/mo
+                      </span>
+                    </div>
+                  )}
+                  <div className="rounded-xl bg-[#FAF7F5] p-3.5 border border-[#EDE3DA]">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Tenure</span>
+                    <span className="text-sm sm:text-base font-bold text-zinc-900 mt-1 block">{dgrpTenure} Months</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-zinc-100">
+                  <div className="flex items-center gap-2 text-xs text-zinc-600 font-medium">
+                    <Calendar size={14} className="text-primary shrink-0" />
+                    <span>
+                      {dgrpNextIns?.due_date
+                        ? `Next installment due: ${new Date(dgrpNextIns.due_date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} (₹${Number(dgrpNextIns.amount).toLocaleString("en-IN")})`
+                        : "Track price lock benefits, pay monthly installments, or pre-close at the lowest rate."}
+                    </span>
+                  </div>
+                  <Link
+                    prefetch={false}
+                    href={`/admin/digi-gold${dgrpPlanCode ? `?plan=${dgrpPlanCode}` : ""}`}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-primary hover:bg-[#463231] text-white text-xs font-semibold rounded-xl transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Manage in Double Gold</span>
+                    <ArrowRight size={14} />
+                  </Link>
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* ── Items ── */}
           <section className={`${sectionCard} overflow-hidden`}>
             <div className="px-5 sm:px-7 py-4 sm:py-5 border-b border-zinc-100 flex items-center justify-between gap-3">
@@ -1270,7 +1365,9 @@ export default function OrderDetailsPage() {
                   : rawProps;
                 const isBYJ = properties['_byj_preview'];
                 const byjCharms = properties['_byj_charms_json'] ? JSON.parse(properties['_byj_charms_json']) : [];
-                const rawImage = isBYJ ? properties['_byj_preview'] : (item.image || item.variant?.image?.url);
+                const rawImage = isBYJ
+                  ? properties['_byj_preview']
+                  : (item.image || item.variant?.image?.url || (/silver diamond pendant/i.test(item.title || "") ? "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/silver-pendant.png?v=1794659009" : null));
                 const displayImage = rawImage && !String(rawImage).includes("/images/product/1.jpg") ? (isBYJ ? rawImage : getOrderImage(rawImage)) : null;
   
                 const unitPrice = parseFloat(item.price?.amount || item.price || 0);
@@ -1287,11 +1384,11 @@ export default function OrderDetailsPage() {
                     <div className="flex gap-4 sm:gap-5">
                       {displayImage ? (
                         <div className="size-20 sm:size-24 bg-[#FBF8F7] rounded-xl overflow-hidden shrink-0 border border-zinc-100">
-                          <Image loader={shopifyLoader} src={displayImage} alt={item.title} width={96} height={96} className="object-contain w-full h-full p-1.5" />
+                          <Image loader={shopifyLoader} src={displayImage} alt={item.title} width={96} height={96} className="object-contain w-full h-full p-1.5 mix-blend-multiply" />
                         </div>
                       ) : (
                         <div className="size-20 sm:size-24 rounded-xl shrink-0 bg-secondary border border-primary/10 flex items-center justify-center" aria-hidden="true">
-                          <span className="font-abhaya text-2xl font-bold text-primary">{initialsOf(item.title)}</span>
+                          <span className="font-figtree text-xl font-semibold text-primary">{initialsOf(item.title)}</span>
                         </div>
                       )}
   
@@ -1308,6 +1405,12 @@ export default function OrderDetailsPage() {
                             <p className="text-xs text-zinc-500 mt-0.5">
                               {[item.sku || spec?.itemCode, `Qty ${qty}`].filter(Boolean).join(" · ")}
                             </p>
+                            {isDgrpLineItem(item, properties) && (
+                              <span className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                                <ShieldCheck size={11} className="text-amber-700" />
+                                DGRP Protected
+                              </span>
+                            )}
                           </div>
                           <div className="sm:text-right shrink-0">
                             <p className="text-base sm:text-lg font-bold text-primary tabular-nums">{money(linePaid)}</p>
@@ -1495,7 +1598,14 @@ export default function OrderDetailsPage() {
           <section className="bg-secondary/60 border border-primary/10 rounded-2xl p-5 sm:p-6 space-y-2.5">
             <h4 className="text-sm font-bold text-primary">Need help with this order?</h4>
             {!isCancelled && (
-              canRequestReturn ? (
+              isDgrpOrder ? (
+                <p className="flex items-start gap-2 text-xs text-zinc-600 p-3 bg-white/60 rounded-xl border border-dashed border-zinc-200">
+                  <RefreshCcw size={14} className="text-primary mt-0.5 shrink-0" />
+                  <span>
+                    <span className="font-semibold text-zinc-800">Exchange only (no refund):</span> After plan completion and delivery, DGRP orders are eligible for exchange only; money-back refunds do not apply. Chat with us on WhatsApp to request an exchange.
+                  </span>
+                </p>
+              ) : canRequestReturn ? (
                 <button
                   type="button"
                   onClick={handleReturnClick}
@@ -1517,7 +1627,7 @@ export default function OrderDetailsPage() {
                 </p>
               )
             )}
-            <a href="https://wa.me/+917304464910" target="_blank" rel="noopener noreferrer" className="w-full flex items-center justify-between p-3 bg-white rounded-xl border border-primary/15 hover:border-primary/35 transition-colors">
+            <a href="https://wa.me/+917304029488" target="_blank" rel="noopener noreferrer" className="w-full flex items-center justify-between p-3 bg-white rounded-xl border border-primary/15 hover:border-primary/35 transition-colors">
               <span className="text-sm font-semibold text-zinc-900">Chat on WhatsApp</span>
               <ChevronLeft className="rotate-180 size-4 text-zinc-400" />
             </a>

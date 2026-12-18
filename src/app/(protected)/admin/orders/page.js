@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import {
-  ShoppingBag, Search, Download, Loader2, RefreshCcw, ChevronRight, ShieldCheck, Truck, X,
+  ShoppingBag, Search, Download, Loader2, RefreshCcw, ChevronRight, ShieldCheck, Truck, X, Coins,
 } from "lucide-react";
 import Image from "next/image";
 import shopifyLoader from "@/utils/shopifyLoader";
@@ -12,12 +12,19 @@ import { toast } from "react-toastify";
 import { shopifyStorefrontFetch, CUSTOMER_ORDERS_QUERY } from "@/lib/shopify-client";
 import { apiFetch, downloadOrderInvoice } from "@/lib/api";
 import { getOrderImage } from "@/lib/utils";
-import { getOrderMilestoneStatus } from "@/lib/order-status";
+import { getOrderMilestoneStatus, isOrderCancelled } from "@/lib/order-status";
 import {
   PHASES, phaseForStatus, toneForStatus, TONE_CLASSES, nextStepText, isReturnWindowOpen,
 } from "@/lib/order-display";
 
 const INSURANCE_VARIANT_ID = "gid://shopify/ProductVariant/47709366026458";
+const DGRP_PENDANT_IMAGE = "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/silver-pendant.png?v=1794659009";
+
+function resolveOrderItemImage(item) {
+  if (item?.image) return getOrderImage(item.image);
+  if (/silver diamond pendant/i.test(item?.title || "")) return DGRP_PENDANT_IMAGE;
+  return null;
+}
 
 const TABS = [
   { key: "all", label: "All" },
@@ -28,6 +35,18 @@ const TABS = [
 ];
 
 const isCancelledStatus = (s) => s === "Cancelled" || s === "Canceled";
+
+// DGRP orders carry a "dgrp" tag, note attribute or line-item property.
+const hasDgrpKey = (list) =>
+  (list || []).some((a) => String(a?.name || a?.key || "").toLowerCase().includes("dgrp"));
+
+function isDgrpOrder(order) {
+  if (order.isDgrp) return true;
+  const tags = order.tags ? (Array.isArray(order.tags) ? order.tags : [order.tags]) : [];
+  if (tags.some((t) => String(t).toLowerCase().includes("dgrp"))) return true;
+  if (hasDgrpKey(order.noteAttributes || order.note_attributes)) return true;
+  return (order.items || []).some((i) => hasDgrpKey(i.properties || i.customAttributes));
+}
 
 function tabFor(order, existingReturn) {
   if (existingReturn) return "returns";
@@ -46,10 +65,20 @@ function OrderCard({ order, existingReturn, onDownloadInvoice, downloading }) {
   const numericId = order.id.split("/").pop();
   const isCancelled = isCancelledStatus(order.status);
   const isDelivered = order.status === "Delivered";
-  const phase = phaseForStatus(order.status);
+  const isDgrpPaymentPending =
+    order.isDgrp &&
+    !isCancelled &&
+    !isDelivered &&
+    String(order.financialStatus || "").toLowerCase() !== "paid" &&
+    !["completed", "pre_closed", "dispatched", "delivered"].includes(
+      String(order.dgrpPlan?.financials?.status || "").toLowerCase()
+    );
+  const phase = isDgrpPaymentPending ? null : phaseForStatus(order.status);
   const tone = toneForStatus(order.status, { hasReturn: Boolean(existingReturn) });
   const items = order.items?.length ? order.items : [{ title: order.product, image: order.image }];
-  const thumbs = items.slice(0, 3);
+  const resolvedItems = items.map((item) => ({ ...item, resolvedImage: resolveOrderItemImage(item) }));
+  const itemsWithImages = resolvedItems.filter((item) => item.resolvedImage);
+  const thumbs = (itemsWithImages.length ? itemsWithImages : resolvedItems).slice(0, 3);
   const extra = items.length - 1;
   const title = extra > 0 ? `${items[0].title} and ${extra} more` : items[0].title;
   const detailHref = `/admin/orders/${numericId}`;
@@ -97,8 +126,8 @@ function OrderCard({ order, existingReturn, onDownloadInvoice, downloading }) {
               className={`relative size-20 sm:size-24 rounded-xl bg-[#FBF8F7] border border-zinc-100 overflow-hidden flex items-center justify-center ${i > 0 ? "-ml-10 sm:-ml-12 ring-2 ring-white" : ""}`}
               style={{ zIndex: thumbs.length - i }}
             >
-              {item.image ? (
-                <Image loader={shopifyLoader} src={getOrderImage(item.image)} alt={item.title || "Order item"} width={96} height={96} className="object-contain w-full h-full p-1.5" />
+              {item.resolvedImage ? (
+                <Image loader={shopifyLoader} src={item.resolvedImage} alt={item.title || "Order item"} width={96} height={96} className="object-contain w-full h-full p-1.5 mix-blend-multiply" />
               ) : (
                 <ShoppingBag size={22} className="text-zinc-300" />
               )}
@@ -120,6 +149,11 @@ function OrderCard({ order, existingReturn, onDownloadInvoice, downloading }) {
                 <ShieldCheck size={13} className="text-emerald-600" /> Insured
               </span>
             )}
+            {order.isDgrp && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-[11px] font-semibold text-amber-800">
+                <Coins size={12} className="text-amber-600" /> DGRP
+              </span>
+            )}
           </div>
 
           <Link prefetch={false} href={detailHref} className="block mt-1.5 text-[15px] sm:text-base font-semibold text-zinc-900 leading-snug truncate hover:text-primary transition-colors">
@@ -130,7 +164,11 @@ function OrderCard({ order, existingReturn, onDownloadInvoice, downloading }) {
           </p>
 
           {/* Progress */}
-          {phase !== null && !existingReturn ? (
+          {isDgrpPaymentPending ? (
+            <p className="mt-3 text-xs font-medium text-zinc-600">
+              Tracking starts after final DGRP payment completion
+            </p>
+          ) : phase !== null && !existingReturn ? (
             <div className="mt-3 flex items-center gap-3">
               <div className="flex-1 max-w-xs grid grid-cols-5 gap-1" aria-label={`Progress: ${PHASES[phase]}`}>
                 {PHASES.map((p, i) => (
@@ -145,10 +183,15 @@ function OrderCard({ order, existingReturn, onDownloadInvoice, downloading }) {
         </div>
 
         {/* Actions */}
-        <div className="flex sm:flex-col gap-2 sm:w-40 shrink-0">
+        <div className="flex flex-wrap sm:flex-col gap-2 sm:w-56 shrink-0">
           {primary}
+          {order.isDgrp && (
+            <Link prefetch={false} href={`/admin/digi-gold?plan=${order.orderNumber}`} className="order-cta-secondary !whitespace-normal sm:!whitespace-nowrap text-center leading-tight">
+              <Coins size={14} className="shrink-0" /> <span>Double Gold Rate Protection</span>
+            </Link>
+          )}
           <Link prefetch={false} href={detailHref} className="order-cta-ghost">
-            View order <ChevronRight size={14} />
+            View order <ChevronRight size={14} className="shrink-0" />
           </Link>
         </div>
       </div>
@@ -166,7 +209,7 @@ function OrderCardSkeleton() {
         <div className="h-3 w-1/3 bg-zinc-100 rounded" />
         <div className="h-1 w-56 bg-zinc-100 rounded-full mt-3" />
       </div>
-      <div className="hidden sm:block w-40 space-y-2">
+      <div className="hidden sm:block w-56 space-y-2">
         <div className="h-9 bg-zinc-100 rounded-xl" />
         <div className="h-9 bg-zinc-100 rounded-xl" />
       </div>
@@ -201,13 +244,10 @@ export default function MyOrdersPage() {
           const data = await apiFetch("/api/customer/orders");
           if (data && data.orders) {
             storefrontOrders = data.orders.map((order) => {
-              const isCancelled = Boolean(
-                order.cancelledAt || order.cancelled_at || order.cancelReason || order.cancel_reason ||
-                order.status === "Cancelled" || order.status === "Canceled" ||
-                (typeof order.status === "string" && order.status.toUpperCase() === "CANCELLED")
-              );
+              const isCancelled = isOrderCancelled(order);
               return {
                 ...order,
+                isDgrp: isDgrpOrder(order),
                 orderNumber: (order.orderNumber || order.order_number || "").toString(),
                 date: order.date || "",
                 status: isCancelled ? "Cancelled" : (getOrderMilestoneStatus(order) || "Processing"),
@@ -241,9 +281,11 @@ export default function MyOrdersPage() {
               const fStatus = (node.fulfillmentStatus || "").toUpperCase();
               return {
                 id: node.id,
+                isDgrp: hasDgrpKey(node.customAttributes) || lineItems.some((li) => hasDgrpKey(li.customAttributes)),
                 orderNumber: node.orderNumber.toString(),
                 date: new Date(node.processedAt).toLocaleDateString("en-IN", { year: "numeric", month: "long", day: "numeric" }),
                 status: isCancelled ? "Cancelled" : (getOrderMilestoneStatus(node) || (fStatus === "FULFILLED" ? "Delivered" : "Processing")),
+                financialStatus: node.financialStatus || "PENDING",
                 amount: formatAmount(node.totalPrice.amount, node.totalPrice.currencyCode),
                 product: items[0]?.title || "Jewellery item",
                 image: getOrderImage(items[0]?.image),
@@ -466,7 +508,7 @@ export default function MyOrdersPage() {
             </div>
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
-            <a href="https://wa.me/+917304464910" target="_blank" rel="noopener noreferrer" className="flex-1 sm:flex-none text-center px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:opacity-95">
+            <a href="https://wa.me/+917304029488" target="_blank" rel="noopener noreferrer" className="flex-1 sm:flex-none text-center px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:opacity-95">
               Chat with us
             </a>
             <Link prefetch={false} href="/collections/jewelry" className="flex-1 sm:flex-none text-center px-4 py-2 rounded-xl border border-primary/25 text-primary text-xs font-semibold hover:bg-white">

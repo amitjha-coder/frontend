@@ -17,7 +17,7 @@ import { WHOLE_IND_SIZES } from "./ringSizes";
 const CDN_FILES = "https://cdn.shopify.com/s/files/1/0739/8516/3482/files";
 const cdn = (file) => `${CDN_FILES}/${file}`;
 
-const WHATSAPP_NUMBER = "+917304464910";
+const WHATSAPP_NUMBER = "+917304029488";
 const whatsapp = (text) =>
   `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${encodeURIComponent(text)}`;
 

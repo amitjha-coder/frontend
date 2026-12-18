@@ -7,9 +7,10 @@ import HomeInformationContent from "@/components/common/HomeInformationContent";
 import FloatingActionButton from "@/components/common/FloatingActionButton";
 import BookStoreRideTab from "@/components/common/BookStoreRideTab";
 import { getHeaderMenu } from "@/lib/menus";
+import { getSignupScratchConfig } from "@/lib/scratchCardServer";
 
 export default async function FrontendLayout({ children }) {
-  const menuData = await getHeaderMenu("main-menu-official");
+  const [menuData, signupConfig] = await Promise.all([getHeaderMenu("main-menu-official"), getSignupScratchConfig()]);
 
   return (
     <>
@@ -20,7 +21,8 @@ export default async function FrontendLayout({ children }) {
       {/* Both store blocks fetch their own dashboard-managed store data. */}
       <HomeInformationContent />
       <PopularSearches />
-      <AutoAuthPopup />
+      {/* Dashboard signup settings rendered in, so the popup never falls back to old defaults. */}
+      <AutoAuthPopup initialConfig={signupConfig} />
       <FloatingActionButton />
       <BookStoreRideTab />
     </>

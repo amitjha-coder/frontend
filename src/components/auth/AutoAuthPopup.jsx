@@ -13,9 +13,19 @@ import {
   VARIANT_SPIN,
   VARIANT_SCRATCH,
 } from "@/lib/signupExperiment";
-import { loadScratchConfig } from "@/lib/scratchCardConfig";
+import { hasDashboardScratchConfig, loadScratchConfig, primeScratchConfig } from "@/lib/scratchCardConfig";
 
-export function AutoAuthPopup() {
+/**
+ * The automatic signup popup. `initialConfig` is the dashboard's signup
+ * settings fetched by the server (frontend layout), so what shows never
+ * depends on the browser's own request succeeding in time.
+ */
+export function AutoAuthPopup({ initialConfig = null }) {
+  // Seed the settings before any effect reads them (runs once per mount).
+  useState(() => {
+    primeScratchConfig(initialConfig);
+    return null;
+  });
   const [open, setOpen] = useState(false);
   const [experiment, setExperiment] = useState({ variant: null, device: null });
   const isAuthenticated = useSelector(selectIsAuthenticated);
@@ -101,6 +111,11 @@ export function AutoAuthPopup() {
     // the popup shows — also means the card renders instantly with the live theme.
     const startedAt = Date.now();
     loadScratchConfig().then((cfg) => {
+      // Never auto-open on built-in fallback settings: without the dashboard's
+      // settings (server copy, fetch and stored copy all unavailable) wait for
+      // the next page view rather than show something the dashboard didn't
+      // choose. This used to show the old spin wheel on desktop.
+      if (!hasDashboardScratchConfig() && !forcePreview) return;
       const trig = cfg?.trigger || {};
       const excluded = (trig.excludedPaths || []).some((p) => {
         const base = String(p || "").replace(/\/$/, "");

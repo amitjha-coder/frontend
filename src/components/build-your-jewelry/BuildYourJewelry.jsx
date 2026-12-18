@@ -47,26 +47,26 @@ const BuildYourJewelry = () => {
 
         {/* Steps Container */}
         <div className="relative flex flex-col md:flex-row justify-between items-start gap-12 md:gap-6">
-          
+
           {/* Connector Line (Desktop Only) */}
           <div className="hidden md:block absolute top-[60px] left-[10%] right-[10%] h-[1px] bg-zinc-200 z-0"></div>
 
           {steps.map((item, index) => (
             <div key={index} className="flex-1 w-full flex flex-col items-center text-center relative z-10 group">
-              
+
               {/* Icon/Image Wrapper */}
               <div className="relative mb-8">
                 <div className="w-28 h-28 md:w-32 md:h-32 rounded-full bg-white border border-zinc-100 flex items-center justify-center shadow-sm group-hover:shadow-md transition-all duration-300 transform group-hover:-translate-y-1">
                   <div className="relative w-20 h-20 md:w-24 md:h-24">
-                    <Image 
-                      src={item.image} 
-                      alt={item.title} 
-                      fill 
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
                       className="object-contain p-3 md:p-4"
                     />
                   </div>
                 </div>
-                
+
                 {/* Step Number Badge */}
                 <div className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-[#B77767] text-white flex items-center justify-center text-sm font-bold shadow-sm">
                   {item.step}
@@ -96,3 +96,4 @@ const BuildYourJewelry = () => {
 };
 
 export default BuildYourJewelry;
+

@@ -24,7 +24,7 @@ function buildVideoCallUrl(selectedItems) {
     const list = selectedItems.map((item) => `- ${item.title}`).join("\n");
     message += ` for these products:\n${list}`;
   }
-  return `https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
+  return `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
 }
 
 const itemKey = (item) => item.id || item.variantId;

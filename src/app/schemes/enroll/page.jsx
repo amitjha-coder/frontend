@@ -24,6 +24,7 @@ import { toE164, toTenDigit } from "@/lib/phone";
 import { toast } from "react-toastify";
 import { Loader2 } from "lucide-react";
 import { pushPromoClick } from "@/lib/gtm";
+import { sendSchemeZohoDeal } from "@/lib/checkout-crm";
 
 /* ===================== CONSTANTS ===================== */
 const DEFAULT_AMOUNT = 2000;
@@ -65,6 +66,7 @@ export default function Enroll() {
   const nomineeNameRef = useRef(null);
   const nomineeAgeRef = useRef(null);
   const nomineeRelationRef = useRef(null);
+  const zohoDealFiredRef = useRef(false);
 
   /* ===================== ORNAVERSE CUSTOMER FETCH ===================== */
   useEffect(() => {
@@ -109,6 +111,25 @@ export default function Enroll() {
 
     return DEFAULT_AMOUNT;
   }, [searchParams, customer?.enrollment_draft?.amount, enrollment?.amount]);
+
+  /* ===================== ZOHO DEAL CREATION ===================== */
+  useEffect(() => {
+    if (zohoDealFiredRef.current) return;
+    if (!accessToken && !customer) return;
+    if (!mobile) return;
+
+    zohoDealFiredRef.current = true;
+    sendSchemeZohoDeal({
+      firstName: customer?.firstName || customer?.first_name || "",
+      lastName: customer?.lastName || customer?.last_name || "",
+      fullName: customer?.name || "",
+      mobile,
+      email: customer?.email || "",
+      monthlyAmount: initialAmount,
+      tenureMonths: MONTHS,
+      totalPayable: initialAmount * MONTHS,
+    });
+  }, [accessToken, customer, mobile, initialAmount]);
 
   /* ===================== SPLIT FIRST AND LAST NAME ===================== */
   function splitFullName(fullName = "") {

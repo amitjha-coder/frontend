@@ -21,7 +21,7 @@ import TryOnButton from "../common/TryOnButton";
 import { pushPromoClick, getNumericId } from "@/lib/gtm";
 import { productPageUrl } from "@/lib/siteOrigin";
 
-const WHATSAPP_NUMBER = "+917304464910";
+const WHATSAPP_NUMBER = "+917304029488";
 
 // "Book Store Ride" car icon, drawn as a CSS mask so it takes currentColor.
 const CAR_ICON_URL = "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/car.svg?v=1795001468";
@@ -141,19 +141,19 @@ export default function ProductCardCta({
   //    "I want to explore this [Product Name] at Lucira Store. Could you book a free store ride?"
   const tryAtHomeWhatsappHref = React.useMemo(() => {
     const message = `I want to explore this ${productTitle} at Lucira Store. Could you book a free store ride?`;
-    return `https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
+    return `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
   }, [productTitle]);
 
   // 2. Videocall WhatsApp URL: "Hi, I'd like to schedule a video call for [Product Name] [Product URL]"
   const videoCallWhatsappHref = React.useMemo(() => {
     const message = `Hi, I'd like to schedule a video call for ${productTitle}${productUrl ? ` ${productUrl}` : ""}`;
-    return `https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
+    return `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
   }, [productTitle, productUrl]);
 
   // 3. Chat With Experts WhatsApp URL: "Hi! I'm interested in this product and would like to know more: [Product Name] [Product URL]"
   const chatWithExpertsWhatsappHref = React.useMemo(() => {
     const message = `Hi! I'm interested in this product and would like to know more: ${productTitle}${productUrl ? ` ${productUrl}` : ""}`;
-    return `https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
+    return `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
   }, [productTitle, productUrl]);
 
   return (

@@ -37,6 +37,8 @@ import { Autoplay } from "swiper/modules";
 import "swiper/css";
 import { toast } from 'react-toastify';
 import { apiFetch, fetchVariantPricing, fetchLocalRates } from "@/lib/api";
+import DgrpPdpBanner from "@/components/product/dgrp/DgrpPdpBanner";
+import DgrpDrawer from "@/components/product/dgrp/DgrpDrawer";
 import { motion } from "framer-motion";
 import { shopifyStorefrontFetch, toShopifyGid, VARIANT_PRICE_QUERY } from "@/lib/shopify-client";
 import Link from "next/link";
@@ -357,16 +359,18 @@ const getStoreDisplayName = (name) => {
   return name;
 };
 
-export default function ProductPageClient({
+const EMPTY_SEARCH_PARAMS = new URLSearchParams();
+
+function ProductPageView({
   product: shopifyProduct,
   complementaryProducts: initialComplementaryProducts = [],
   matchingProducts: initialMatchingProducts = [],
   // Dashboard-managed store content for the "Visit Lucira Store Near You"
   // section below the product. Falls back to the baked-in defaults when absent.
   storePages = null,
+  searchParams = EMPTY_SEARCH_PARAMS,
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const variantIdFromUrl = searchParams.get("variant");
   // In-hand stock from the dashboard database (store_inventory). `?store=<handle>`
   // (links from a store page) limits stock to that store. Off → Shopify as before.
@@ -447,6 +451,19 @@ export default function ProductPageClient({
   });
 
   const [matchedCollectionTag, setMatchedCollectionTag] = useState(null);
+  const [isDgrpDrawerOpen, setIsDgrpDrawerOpen] = useState(false);
+  const [liveGoldRate, setLiveGoldRate] = useState(15802);
+
+  useEffect(() => {
+    fetchLocalRates()
+      .then((rates) => {
+        if (rates?.gold_price_24k) {
+          setLiveGoldRate(Number(rates.gold_price_24k) || 15802);
+        }
+      })
+      .catch((err) => console.error("Failed to load local gold rates:", err));
+  }, []);
+
   // Full dashboard list, passed to StyledByLuciraCollection so it doesn't
   // request the same endpoint a second time with ?collection=.
   const [styledCollectionVideos, setStyledCollectionVideos] = useState(null);
@@ -862,8 +879,8 @@ export default function ProductPageClient({
   }, []);
   const shouldToastVariantChangeRef = useRef(false);
 
-  // Schemes are not available for gold coins or plain gold jewelry
-  const isGoldOrCoinProduct = useMemo(() => {
+  // Gold coins / /collections/gold-coins detection (shared by Schemes & DGRP)
+  const isGoldCoinProduct = useMemo(() => {
     const rawTags = product?.tags || [];
     const tList = Array.isArray(rawTags)
       ? rawTags
@@ -871,9 +888,14 @@ export default function ProductPageClient({
     const title = String(product?.title || '').toLowerCase();
     const handle = String(product?.handle || '').toLowerCase();
     const type = String(product?.productType || product?.type || '').toLowerCase();
+    const handles = (product?.collectionHandles || []).map(h => String(h || '').toLowerCase());
+    const ctx = String(collectionContext || '').toLowerCase();
 
-    // 1. Gold coins and bars
-    const isCoin =
+    return (
+      handles.some(h => h === 'gold-coins' || h === 'plain-gold-coins' || h.includes('gold-coin')) ||
+      ctx === 'gold-coins' ||
+      ctx === 'plain-gold-coins' ||
+      ctx.includes('gold-coin') ||
       tList.some(t => {
         const s = t.toLowerCase().replace(/[-_]/g, ' ');
         return (
@@ -892,9 +914,20 @@ export default function ProductPageClient({
       handle.includes('gold-coin') ||
       handle.includes('coin') ||
       type.includes('gold coin') ||
-      type.includes('coin');
+      type.includes('coin')
+    );
+  }, [product, collectionContext]);
 
-    if (isCoin) return true;
+  // Schemes are not available for gold coins or plain gold jewelry
+  const isGoldOrCoinProduct = useMemo(() => {
+    if (isGoldCoinProduct) return true;
+
+    const rawTags = product?.tags || [];
+    const tList = Array.isArray(rawTags)
+      ? rawTags
+      : (typeof rawTags === 'string' ? rawTags.split(',').map(t => t.trim()) : []);
+    const title = String(product?.title || '').toLowerCase();
+    const type = String(product?.productType || product?.type || '').toLowerCase();
 
     // 2. Plain gold products
     const isPlain =
@@ -913,7 +946,7 @@ export default function ProductPageClient({
       (typeof getItemOfferCategory === 'function' && getItemOfferCategory(product) === OFFER_CATEGORY.GOLD);
 
     return isPlain;
-  }, [product]);
+  }, [product, isGoldCoinProduct]);
 
   // Fixed origin: a window-based one differs between server and client
   // markup and breaks hydration (see lib/siteOrigin).
@@ -2198,6 +2231,49 @@ export default function ProductPageClient({
     };
   }, [priceBreakup, priceBreakupMatches, additionalItemInfo, platinumInfo, currentPrice, currentComparePrice]);
 
+  // DGRP Calculations & Detection
+  const isDgrpDiamond = useMemo(() => {
+    const variantMeta = activeVariant?.metafields;
+    const prodMeta = product?.productMetafields;
+    const pricingDiamond = priceBreakup?.diamond_info;
+    const ornaverseComp = parseOrnaverseComponent(variantMeta?.components || prodMeta?.components);
+    const firstDiamond = ornaverseComp?.components?.find(c =>
+      (c.item_group_name === "Diamond" || (c.quality_code && c.quality_code !== "NA")) && (parseFloat(c.weight) > 0 || parseInt(c.pieces) > 0)
+    );
+    const variantDiamonds = variantMeta?.diamonds?.filter(d => parseFloat(d.weight) > 0 || parseInt(d.pieces) > 0) || [];
+    return !!firstDiamond || variantDiamonds.length > 0 || (!!pricingDiamond && (parseFloat(pricingDiamond.carat) > 0 || parseInt(pricingDiamond.pcs) > 0));
+  }, [activeVariant, product, priceBreakup]);
+
+  const isDgrpGold = useMemo(() => {
+    const variantMeta = activeVariant?.metafields;
+    const purity = String(variantMeta?.metal_purity || activeKarat || "").toLowerCase();
+    const color = String(variantMeta?.metal_color || activeColor || "").toLowerCase();
+    const title = String(product?.title || "").toLowerCase();
+    return /gold|\d+k|\d+kt/.test(purity) || /gold/.test(color) || /gold/.test(title);
+  }, [activeVariant, activeKarat, activeColor, product]);
+
+  // Hide DGRP on PDP when price is below ₹20,000 (PRD v2.0 minimum ticket, BR-3), on gold coins
+  // (/collections/gold-coins), or when the gold weight is unknown (the rate lock and pre-close
+  // savings are on the gold weight, BR-4). The backend's /create-advance-order enforces the same.
+  const DGRP_MIN_PRICE = 20000;
+  const dgrpGoldWeight = Number(priceBreakup?.raw_breakup?.metal?.weight || activeVariant?.metafields?.metal_weight || 0);
+  const isDgrpEligible = isDgrpGold && !isGoldCoinProduct && Number(currentPrice || 0) >= DGRP_MIN_PRICE && dgrpGoldWeight > 0;
+
+  const dgrpTenureMonths = isDgrpDiamond ? 6 : 3;
+  const dgrpAdvanceAmount = Math.round((Number(currentPrice || 0) * 10) / 100);
+  const dgrpMonthlyEmi = Math.round((Number(currentPrice || 0) - dgrpAdvanceAmount) / dgrpTenureMonths);
+
+  // Opens the DGRP drawer from any entry point (price teaser or offer card).
+  const openDgrpDrawer = (promoPosition) => {
+    handlePromoClick("DGRP Offer", promoPosition, {
+      advance_amount: dgrpAdvanceAmount,
+      monthly_emi: dgrpMonthlyEmi,
+      tenure_months: dgrpTenureMonths,
+      is_diamond: isDgrpDiamond,
+    });
+    setIsDgrpDrawerOpen(true);
+  };
+
   // Fetch the live Shopify price for the active variant, independent of the
   // backend's gold/diamond breakup lookup above. That breakup is served from the
   // Fastify backend's own in-memory price cache (see api/revalidate/route.js,
@@ -3122,115 +3198,6 @@ export default function ProductPageClient({
               <Separator />
             </div>
 
-            {/* Engraving */}
-            {hasEngraving && (
-              <div className="mt-4 mb-6">
-                <div className="space-y-2">
-                  <h3 className="font-semibold text-base">Complimentary Engraving (optional)</h3>
-                  <p className="text-sm text-black leading-relaxed font-medium">
-                    Personalise your ring with a custom engraving. Your chosen message will
-                    be carefully laser-engraved on the inner band.
-                  </p>
-                </div>
-
-                <div className="flex gap-4 items-center mt-4 group cursor-pointer" onClick={() => {
-                  setIsEngravingDrawerOpen(true);
-                }}>
-                  <div className="relative flex-1">
-                    <div className="h-12 bg-white border border-gray-300 rounded px-4 flex items-center text-gray-400 text-sm group-hover:border-primary transition-colors">
-                      {savedEngraving.text ? (
-                        <span style={{ fontFamily: `var(--font-${savedEngraving.font.toLowerCase()})` }} className="text-black text-base">
-                          {savedEngraving.text}
-                        </span>
-                      ) : (
-                        "Type your text here"
-                      )}
-                    </div>
-                    <Button variant="ghost" className="absolute right-2 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400 group-hover:text-primary rounded">
-                      ENGRAVE
-                    </Button>
-                  </div>
-                </div>
-
-                {isMobile ? (
-                  <MobileSheet
-                    isOpen={isEngravingDrawerOpen}
-                    onClose={() => setIsEngravingDrawerOpen(false)}
-                    detents={[0.9]}
-                  >
-                    <MobileSheet.Container className={`z-[499] bg-white ${lobster.variable} ${yellowtail.variable} ${satisfy.variable} ${abeezee.variable}`}>
-                      <MobileSheet.Header />
-                      <MobileSheet.Content>
-                        <div className="flex flex-col h-full bg-white">
-                          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-                            <h2 className="text-base font-semibold font-figtree text-[#1A1A1A]">Engraving</h2>
-                            <button onClick={() => setIsEngravingDrawerOpen(false)} className="p-1.5 text-gray-400 hover:text-black rounded-full hover:bg-gray-100 transition-colors">
-                              <X size={20} />
-                            </button>
-                          </div>
-                          {renderEngravingContent()}
-                          <div className="p-4 border-t border-gray-100 bg-white">
-                            <Button
-                              onClick={handleSaveEngraving}
-                              className="w-full h-12 font-figtree font-semibold rounded-[6px] bg-[#5A413F] hover:bg-[#4A312F] text-white uppercase tracking-wider disabled:opacity-40 transition-all shadow-sm"
-                              disabled={!engraving}
-                            >
-                              SAVE
-                            </Button>
-                          </div>
-                        </div>
-                      </MobileSheet.Content>
-                    </MobileSheet.Container>
-                    <MobileSheet.Backdrop />
-                  </MobileSheet>
-                ) : (
-                  <Sheet open={isEngravingDrawerOpen} onOpenChange={setIsEngravingDrawerOpen}>
-                    <SheetContent showCloseButton={false} side="right" className={`w-full sm:max-w-[450px] p-0 flex flex-col bg-white ${lobster.variable} ${yellowtail.variable} ${satisfy.variable} ${abeezee.variable}`}>
-                      <SheetHeader className="px-6 py-5 border-b border-gray-100 flex flex-row items-center justify-between space-y-0">
-                        <SheetTitle className="text-base font-semibold font-figtree text-[#1A1A1A]">Engraving</SheetTitle>
-                        <SheetClose asChild>
-                          <button className="text-zinc-400 hover:text-black transition-colors hover:cursor-pointer p-1.5 rounded-full hover:bg-gray-100">
-                            <X size={20} />
-                          </button>
-                        </SheetClose>
-                      </SheetHeader>
-
-                      {renderEngravingContent()}
-
-                      <div className="p-6 border-t border-gray-100 bg-white">
-                        <Button
-                          onClick={handleSaveEngraving}
-                          className="w-full h-12 font-figtree font-semibold rounded-[6px] bg-[#5A413F] hover:bg-[#4A312F] text-white uppercase tracking-wider disabled:opacity-40 transition-all shadow-sm"
-                          disabled={!engraving}
-                        >
-                          SAVE
-                        </Button>
-                      </div>
-                    </SheetContent>
-                  </Sheet>
-                )}
-
-                {savedEngraving.text && (
-                  <div className="mt-3 flex items-center gap-2 text-[#5A413F] font-semibold text-sm bg-[#FAF7F5] w-fit px-3.5 py-1.5 rounded-full border border-[#EBE0D8]">
-                    <Check size={14} className="text-[#5A413F]" />
-                    Engraving Saved:
-                    <span style={{ fontFamily: `var(--font-${savedEngraving.font.toLowerCase()})` }} className="ml-1 text-base underline decoration-dotted">
-                      {savedEngraving.text}
-                    </span>
-                    <button
-                      onClick={() => {
-                        setSavedEngraving({ text: "", font: "" });
-                        setEngraving("");
-                      }}
-                      className="ml-2 p-1 hover:bg-[#5A413F]/10 rounded-full transition-colors text-[#5A413F]/70 hover:text-[#5A413F]"
-                      title="Remove Engraving"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
             <div className="space-y-2 mb-4">
               <Drawer open={showSimilar} onOpenChange={setShowSimilar}>
                 <DrawerContent className="max-h-[90vh] h-[90vh] bg-white rounded-t-[20px] flex flex-col">
@@ -3353,6 +3320,129 @@ export default function ProductPageClient({
                 </Button>
               </div>
             </div>
+
+            {/* DGRP Entry Banner */}
+            {isDgrpEligible && (
+              <div className="mb-6">
+                <DgrpPdpBanner
+                  advanceAmount={dgrpAdvanceAmount}
+                  monthlyEmi={dgrpMonthlyEmi}
+                  tenureMonths={dgrpTenureMonths}
+                  isDiamond={isDgrpDiamond}
+                  onClick={() => openDgrpDrawer("PDP DGRP Banner")}
+                />
+              </div>
+            )}
+
+            {/* Engraving */}
+            {hasEngraving && (
+              <div className="mb-6">
+                <div className="space-y-2">
+                  <h3 className="font-semibold text-base">Complimentary Engraving (optional)</h3>
+                  <p className="text-sm text-black leading-relaxed font-medium">
+                    Personalise your ring with a custom engraving. Your chosen message will
+                    be carefully laser-engraved on the inner band.
+                  </p>
+                </div>
+
+                <div className="flex gap-4 items-center mt-4 group cursor-pointer" onClick={() => {
+                  setIsEngravingDrawerOpen(true);
+                }}>
+                  <div className="relative flex-1">
+                    <div className="h-12 bg-white border border-gray-300 rounded px-4 flex items-center text-gray-400 text-sm group-hover:border-primary transition-colors">
+                      {savedEngraving.text ? (
+                        <span style={{ fontFamily: `var(--font-${savedEngraving.font.toLowerCase()})` }} className="text-black text-base">
+                          {savedEngraving.text}
+                        </span>
+                      ) : (
+                        "Type your text here"
+                      )}
+                    </div>
+                    <Button variant="ghost" className="absolute right-2 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400 group-hover:text-primary rounded">
+                      ENGRAVE
+                    </Button>
+                  </div>
+                </div>
+
+                {isMobile ? (
+                  <MobileSheet
+                    isOpen={isEngravingDrawerOpen}
+                    onClose={() => setIsEngravingDrawerOpen(false)}
+                    detents={[0.9]}
+                  >
+                    <MobileSheet.Container className={`z-[499] bg-white ${lobster.variable} ${yellowtail.variable} ${satisfy.variable} ${abeezee.variable}`}>
+                      <MobileSheet.Header />
+                      <MobileSheet.Content>
+                        <div className="flex flex-col h-full bg-white">
+                          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+                            <h2 className="text-base font-semibold font-figtree text-[#1A1A1A]">Engraving</h2>
+                            <button onClick={() => setIsEngravingDrawerOpen(false)} className="p-1.5 text-gray-400 hover:text-black rounded-full hover:bg-gray-100 transition-colors">
+                              <X size={20} />
+                            </button>
+                          </div>
+                          {renderEngravingContent()}
+                          <div className="p-4 border-t border-gray-100 bg-white">
+                            <Button
+                              onClick={handleSaveEngraving}
+                              className="w-full h-12 font-figtree font-semibold rounded-[6px] bg-[#5A413F] hover:bg-[#4A312F] text-white uppercase tracking-wider disabled:opacity-40 transition-all shadow-sm"
+                              disabled={!engraving}
+                            >
+                              SAVE
+                            </Button>
+                          </div>
+                        </div>
+                      </MobileSheet.Content>
+                    </MobileSheet.Container>
+                    <MobileSheet.Backdrop />
+                  </MobileSheet>
+                ) : (
+                  <Sheet open={isEngravingDrawerOpen} onOpenChange={setIsEngravingDrawerOpen}>
+                    <SheetContent showCloseButton={false} side="right" className={`w-full sm:max-w-[450px] p-0 flex flex-col bg-white ${lobster.variable} ${yellowtail.variable} ${satisfy.variable} ${abeezee.variable}`}>
+                      <SheetHeader className="px-6 py-5 border-b border-gray-100 flex flex-row items-center justify-between space-y-0">
+                        <SheetTitle className="text-base font-semibold font-figtree text-[#1A1A1A]">Engraving</SheetTitle>
+                        <SheetClose asChild>
+                          <button className="text-zinc-400 hover:text-black transition-colors hover:cursor-pointer p-1.5 rounded-full hover:bg-gray-100">
+                            <X size={20} />
+                          </button>
+                        </SheetClose>
+                      </SheetHeader>
+
+                      {renderEngravingContent()}
+
+                      <div className="p-6 border-t border-gray-100 bg-white">
+                        <Button
+                          onClick={handleSaveEngraving}
+                          className="w-full h-12 font-figtree font-semibold rounded-[6px] bg-[#5A413F] hover:bg-[#4A312F] text-white uppercase tracking-wider disabled:opacity-40 transition-all shadow-sm"
+                          disabled={!engraving}
+                        >
+                          SAVE
+                        </Button>
+                      </div>
+                    </SheetContent>
+                  </Sheet>
+                )}
+
+                {savedEngraving.text && (
+                  <div className="mt-3 flex items-center gap-2 text-[#5A413F] font-semibold text-sm bg-[#FAF7F5] w-fit px-3.5 py-1.5 rounded-full border border-[#EBE0D8]">
+                    <Check size={14} className="text-[#5A413F]" />
+                    Engraving Saved:
+                    <span style={{ fontFamily: `var(--font-${savedEngraving.font.toLowerCase()})` }} className="ml-1 text-base underline decoration-dotted">
+                      {savedEngraving.text}
+                    </span>
+                    <button
+                      onClick={() => {
+                        setSavedEngraving({ text: "", font: "" });
+                        setEngraving("");
+                      }}
+                      className="ml-2 p-1 hover:bg-[#5A413F]/10 rounded-full transition-colors text-[#5A413F]/70 hover:text-[#5A413F]"
+                      title="Remove Engraving"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Features */}
             <div className="space-y-4">
@@ -3613,7 +3703,7 @@ export default function ProductPageClient({
                                 }
                               });
                               window.open(
-                                `https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(
+                                `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
                                   `Hi, I'd like to book a store visit at your ${getStoreDisplayName(nearbyAvailableStore.name)} store for ${product?.title || ""}${productPageUrl ? ` ${productPageUrl}` : ""}`
                                 )}&type=phone_number&app_absent=0`,
                                 "_blank"
@@ -3668,7 +3758,7 @@ export default function ProductPageClient({
                     description="Try your selected pieces from the comfort of your home. Available in all major cities"
                     action="BOOK HOME TRIAL"
                     img="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Homepage_Explore_TryAtHome.jpg"
-                    url={`https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(
+                    url={`https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
                       `Hi, I'd like to book a free home trial for ${product?.title || ""}${productPageUrl ? ` ${productPageUrl}` : ""}`
                     )}&type=phone_number&app_absent=0`}
                     onClick={() => pushToDataLayer({
@@ -3696,7 +3786,7 @@ export default function ProductPageClient({
                   description="Explore and try your favorite designs virtually, with expert guidance from our in-store team."
                   action="BOOK APPOINTMENT"
                   img="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/store_5f7eef5f-e3ba-4088-8fc0-c2b42ce7624e.jpg"
-                  url={`https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(
+                  url={`https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
                     `Hi, I'd like to schedule a video call for ${product?.title || ""}${productPageUrl ? ` ${productPageUrl}` : ""}`
                   )}&type=phone_number&app_absent=0`}
                   onClick={() => pushToDataLayer({
@@ -4523,7 +4613,7 @@ export default function ProductPageClient({
 
                         <div className="flex flex-1 gap-3 pt-2">
                           <a
-                            href={`https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(
+                            href={`https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
                               `Hi, is the ${product?.title || ""} available to see at your ${store.displayName || getStoreDisplayName(store.name)} store?${productPageUrl ? ` ${productPageUrl}` : ""}`
                             )}&type=phone_number&app_absent=0`}
                             target="_blank"
@@ -4552,7 +4642,7 @@ export default function ProductPageClient({
                             </div>
                           </a>
                           <Button variant="outline" className="flex-1 font-bold h-11 rounded-sm border-gray-200" asChild>
-                            <a href={`tel:${store.phone || "+917304464910"}`}>CALL STORE</a>
+                            <a href={`tel:${store.phone || "+917304029488"}`}>CALL STORE</a>
                           </Button>
                           <Button className="flex-1 font-bold h-11 rounded-sm bg-tertiary" asChild>
                             <a
@@ -4650,7 +4740,7 @@ export default function ProductPageClient({
 
                       <div className="flex flex-1 gap-3 pt-2">
                         <a
-                          href={`https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(
+                          href={`https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
                             `Hi, is the ${product?.title || ""} available to see at your ${store.displayName || getStoreDisplayName(store.name)} store?${productPageUrl ? ` ${productPageUrl}` : ""}`
                           )}&type=phone_number&app_absent=0`}
                           target="_blank"
@@ -4679,7 +4769,7 @@ export default function ProductPageClient({
                           </div>
                         </a>
                         <Button variant="outline" className="flex-1 font-bold h-11 rounded-sm border-gray-200" asChild>
-                          <a href={`tel:${store.phone || "+917304464910"}`}>CALL STORE</a>
+                          <a href={`tel:${store.phone || "+917304029488"}`}>CALL STORE</a>
                         </Button>
                         <Button className="flex-1 font-bold h-11 rounded-sm bg-tertiary" asChild>
                           <a
@@ -4731,7 +4821,54 @@ export default function ProductPageClient({
           onToggleWishlist={handleToggleWishlist}
         />
       )}
+
+      {/* DGRP Drawer Flow */}
+      {isDgrpEligible && (
+        <DgrpDrawer
+          isOpen={isDgrpDrawerOpen}
+          onClose={() => setIsDgrpDrawerOpen(false)}
+          product={product}
+          activeVariant={activeVariant}
+          currentPrice={currentPrice}
+          lockedGoldRate={priceBreakup?.raw_breakup?.metal?.rate_per_gram || liveGoldRate}
+          isDiamond={isDgrpDiamond}
+          tenureMonths={dgrpTenureMonths}
+          advanceAmount={dgrpAdvanceAmount}
+          monthlyEmi={dgrpMonthlyEmi}
+          priceBreakup={priceBreakup}
+          activeColor={activeColor}
+          activeKarat={activeKarat}
+          selectedSize={selectedSize}
+          shippingDate={getShippingDateValue(dispatchConfig, {
+            inStock: activeVariant?.inStock === true || activeVariant?.inStock === "true",
+            leadTime: product?.productMetafields?.lead_time,
+          })}
+        />
+      )}
     </div>
+  );
+}
+
+function ProductPageLive(props) {
+  const searchParams = useSearchParams();
+  return <ProductPageView {...props} searchParams={searchParams} />;
+}
+
+// Product pages are prerendered (ISR). useSearchParams() cannot run during a
+// prerender, so Next.js bails the nearest Suspense boundary out to client-side
+// rendering. Before this wrapper, that boundary was layout.js's
+// <Suspense fallback={null}>, which left cached HTML blank (~19 words) and hid
+// the Product JSON-LD from AI and search crawlers.
+//
+// Rendering ProductPageView with EMPTY_SEARCH_PARAMS as the fallback keeps the
+// full server-rendered PDP (title, price, description, variants, specs, and
+// schema) in the HTML while the browser mounts ProductPageLive to honour
+// ?variant= and ?store= params seamlessly.
+export default function ProductPageClient(props) {
+  return (
+    <Suspense fallback={<ProductPageView {...props} searchParams={EMPTY_SEARCH_PARAMS} />}>
+      <ProductPageLive {...props} />
+    </Suspense>
   );
 }
 

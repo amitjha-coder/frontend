@@ -5,7 +5,7 @@ import { pushPromoClick } from "@/lib/gtm";
 
 // WhatsApp prefilled message for the "Book Store Ride" side tab.
 const BOOK_STORE_RIDE_MESSAGE = "Hi, can you book a free ride to the nearest store?";
-export const BOOK_STORE_RIDE_URL = `https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(BOOK_STORE_RIDE_MESSAGE)}&type=phone_number&app_absent=0`;
+export const BOOK_STORE_RIDE_URL = `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(BOOK_STORE_RIDE_MESSAGE)}&type=phone_number&app_absent=0`;
 
 const CAR_ICON_URL =
   "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Car_svg_1_2.svg?v=1794999918";

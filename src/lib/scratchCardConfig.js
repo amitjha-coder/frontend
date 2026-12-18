@@ -111,10 +111,22 @@ export const DEFAULT_DESKTOP = {
   frequency: "session",
 };
 
+// Shown only if the dashboard settings were never available on this device
+// (no server copy, no fetch, nothing stored): a neutral card with no festival
+// art or copy, so an outage can never bring back an old campaign (e.g. Diwali).
+export const FALLBACK_THEME = {
+  ...DEFAULT_THEME,
+  id: "default",
+  name: "Default",
+  badge: { ...DEFAULT_THEME.badge, mode: "text", image: "", alt: "Scratch & Win", text: "Scratch & Win", subtext: "ASSURED REWARDS", font: "serif", style: "plain", icon: "" },
+  cover: { ...DEFAULT_THEME.cover, image: "" },
+  effects: { ...DEFAULT_THEME.effects, ambient: { ...DEFAULT_THEME.effects.ambient, type: "sparkles" } },
+};
+
 export const DEFAULT_CONFIG = {
   enabled: true,
-  activeThemeId: "diwali",
-  themes: [DEFAULT_THEME],
+  activeThemeId: "default",
+  themes: [FALLBACK_THEME],
   rewards: {
     windowDays: 7,
     prizes: [
@@ -190,7 +202,7 @@ export function resolveScratchTheme(config, now = Date.now()) {
     const e = t.endAt ? new Date(t.endAt).getTime() : Infinity;
     return now >= s && now < e;
   });
-  return normalizeTheme(scheduled || themes.find((t) => t.id === cfg.activeThemeId) || themes[0] || DEFAULT_THEME);
+  return normalizeTheme(scheduled || themes.find((t) => t.id === cfg.activeThemeId) || themes[0] || FALLBACK_THEME);
 }
 
 /** "{amount}" / "{days}" / "{s}" placeholders in dashboard copy. */
@@ -199,7 +211,11 @@ export function fillTemplate(text, vars = {}) {
 }
 
 let memory = null;
+// Where `memory` came from: "server" (rendered into the page by the layout),
+// "live" (this page load's fetch) or "stored" (last copy in localStorage).
+let source = null;
 let inflight = null;
+const FETCH_TIMEOUT_MS = 10000;
 
 function readStored() {
   try {
@@ -210,7 +226,39 @@ function readStored() {
   }
 }
 
-/** Synchronous best guess: this page load's fetch, else the last stored copy, else defaults. */
+function store(data) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {}
+}
+
+/**
+ * Seed this page load with the settings the server fetched (frontend layout),
+ * so the popup never depends on a browser request succeeding in time. A live
+ * fetch result (newer) is never overwritten.
+ */
+export function primeScratchConfig(data) {
+  // Browser only: on the server this module is shared by every visitor.
+  if (typeof window === "undefined") return;
+  if (!isObj(data) || !Array.isArray(data.themes) || source === "live") return;
+  memory = normalizeConfig(data);
+  source = "server";
+  store(data);
+}
+
+/** "server" | "live" | "stored", or null when the dashboard settings were never available here. */
+export function getScratchConfigSource() {
+  if (memory) return source;
+  if (typeof window !== "undefined" && readStored()) return "stored";
+  return null;
+}
+
+/** True when the settings in use came from the dashboard (not the built-in fallback). */
+export function hasDashboardScratchConfig() {
+  return getScratchConfigSource() !== null;
+}
+
+/** Synchronous best guess: server/this page load's copy, else the last stored copy, else the neutral fallback. */
 export function getCachedScratchConfig() {
   if (memory) return memory;
   if (typeof window === "undefined") return DEFAULT_CONFIG;
@@ -221,37 +269,56 @@ export function hasFreshScratchConfig() {
   return !!memory;
 }
 
-/** Fetches once per page load; resolves to defaults on any failure (never rejects). */
-export function loadScratchConfig() {
-  if (memory) return Promise.resolve(memory);
-  if (inflight) return inflight;
-  if (typeof window === "undefined") return Promise.resolve(DEFAULT_CONFIG);
+function backendBase() {
   const raw = process.env.NEXT_PUBLIC_BACKEND_URL && process.env.NEXT_PUBLIC_BACKEND_URL.trim() !== "" ? process.env.NEXT_PUBLIC_BACKEND_URL : "http://localhost:8080";
   let base = raw.replace(/\/$/, "");
   if (window.location.protocol === "https:" && base.startsWith("http://") && !/localhost|127\.0\.0\.1/.test(base)) {
     base = base.replace(/^http:\/\//i, "https://");
   }
+  return base;
+}
+
+function fetchLive() {
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timeout = setTimeout(() => controller?.abort(), 6000);
+  const timeout = setTimeout(() => controller?.abort(), FETCH_TIMEOUT_MS);
   // no-cache: revalidate with the backend on every page load. The response is
   // marked cacheable (max-age=60, stale-while-revalidate=300), so without this
   // the browser can keep showing settings from before a Studio save for minutes.
-  inflight = fetch(`${base}/api/settings/signup-scratch-card`, { signal: controller?.signal, cache: "no-cache" })
+  return fetch(`${backendBase()}/api/settings/signup-scratch-card`, { signal: controller?.signal, cache: "no-cache" })
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
     .then((data) => {
       memory = normalizeConfig(data);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      } catch {}
+      source = "live";
+      store(data);
       return memory;
     })
+    .finally(() => clearTimeout(timeout));
+}
+
+/**
+ * Resolves to the dashboard settings: the server-rendered copy right away
+ * (refreshed in the background), else this page load's fetch, else the last
+ * stored copy. Only if none of those exist does it resolve to the neutral
+ * fallback, and getScratchConfigSource() is then null so callers can hold
+ * back instead of showing it. Never rejects; a failed fetch is retried on the
+ * next call.
+ */
+export function loadScratchConfig() {
+  if (typeof window === "undefined") return Promise.resolve(memory || DEFAULT_CONFIG);
+  if (memory && source === "live") return Promise.resolve(memory);
+  if (inflight) return memory ? Promise.resolve(memory) : inflight;
+  inflight = fetchLive()
     .catch(() => {
-      memory = readStored() || DEFAULT_CONFIG;
-      return memory;
+      const stored = readStored();
+      if (stored && !memory) {
+        memory = stored;
+        source = "stored";
+      }
+      return memory || DEFAULT_CONFIG;
     })
     .finally(() => {
-      clearTimeout(timeout);
       inflight = null;
     });
-  return inflight;
+  // Server copy: use it now, let the fetch refresh it in the background.
+  return memory ? Promise.resolve(memory) : inflight;
 }

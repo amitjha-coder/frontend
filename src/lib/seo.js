@@ -178,43 +178,94 @@ export function getBreadcrumbSchema(items) {
 }
 
 export function getProductSchema(product) {
-  const price = product.price || 0;
-  const comparePrice = product.compare_price || product.compareAtPrice || price;
-  
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  const validPrices = variants
+    .map((v) => Number(v?.price))
+    .filter((p) => Number.isFinite(p) && p > 0);
+
+  const topPrice = Number(product?.price);
+  const hasTopPrice = Number.isFinite(topPrice) && topPrice > 0;
+  const lowPrice = validPrices.length > 0 ? Math.min(...validPrices) : (hasTopPrice ? topPrice : null);
+  const highPrice = validPrices.length > 0 ? Math.max(...validPrices) : lowPrice;
+
+  const anyAvailable = variants.some((v) => v?.inStock === true || v?.availableForSale === true);
+  const availability =
+    variants.length === 0 || anyAvailable
+      ? "https://schema.org/InStock"
+      : "https://schema.org/OutOfStock";
+
+  const primaryVariant = variants.find((v) => v?.inStock) || variants[0] || null;
+  const images = Array.from(
+    new Set(
+      [...(product?.images?.map((img) => img?.url) || []), product?.image].filter(Boolean)
+    )
+  );
+  const productUrl = `${baseUrl}/products/${product.handle}`;
+  const priceValidUntil = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+
+  const commonOfferFields = {
+    url: productUrl,
+    priceCurrency: "INR",
+    priceValidUntil,
+    availability,
+    itemCondition: "https://schema.org/NewCondition",
+    eligibleRegion: {
+      "@type": "Country",
+      name: "India",
+    },
+    seller: {
+      "@type": "Organization",
+      name: "Lucira Jewelry",
+    },
+  };
+
+  let offers;
+  if (lowPrice !== null && highPrice !== null && highPrice > lowPrice) {
+    offers = {
+      "@type": "AggregateOffer",
+      lowPrice,
+      highPrice,
+      offerCount: validPrices.length,
+      ...commonOfferFields,
+    };
+  } else if (lowPrice !== null) {
+    offers = {
+      "@type": "Offer",
+      price: lowPrice,
+      ...commonOfferFields,
+    };
+  }
+
+  const reviewCount = Number(product?.reviews?.count);
+  const ratingValue = Number(product?.reviews?.average);
+  const hasRealReviews =
+    Number.isFinite(reviewCount) && reviewCount > 0 && Number.isFinite(ratingValue) && ratingValue > 0;
+
+  const category = product?.category || product?.productType || product?.type || undefined;
+
   return {
     "@context": "https://schema.org/",
     "@type": "Product",
-    "name": product.title,
-    "description": product.description?.replace(/<[^>]*>?/gm, '').slice(0, 300),
-    "image": product.images?.map(img => img.url) || [product.image],
-    "sku": product.variants?.[0]?.sku || product.shopifyId,
-    "brand": {
+    name: product.title,
+    description: product.description?.replace(/<[^>]*>?/gm, "").trim().slice(0, 300),
+    ...(images.length > 0 ? { image: images } : {}),
+    sku: primaryVariant?.sku || product.shopifyId,
+    ...(category ? { category } : {}),
+    brand: {
       "@type": "Brand",
-      "name": "Lucira Jewelry"
+      name: "Lucira Jewelry",
     },
-    "url": `${baseUrl}/products/${product.handle}`,
-    "offers": {
-      "@type": "Offer",
-      "url": `${baseUrl}/products/${product.handle}`,
-      "priceCurrency": "INR",
-      "price": price,
-      "priceValidUntil": "2026-12-31",
-      "availability": product.variants?.[0]?.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      "itemCondition": "https://schema.org/NewCondition",
-      "eligibleRegion": {
-        "@type": "Country",
-        "name": "India"
-      },
-      "seller": {
-        "@type": "Organization",
-        "name": "Lucira Jewelry"
-      }
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": product.reviews?.average || 4.8,
-      "reviewCount": product.reviews?.count || 120
-    }
+    url: productUrl,
+    ...(offers ? { offers } : {}),
+    ...(hasRealReviews
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue,
+            reviewCount,
+          },
+        }
+      : {}),
   };
 }
 

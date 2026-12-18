@@ -324,6 +324,31 @@ export const downloadOrderInvoice = async (orderId, accessToken) => {
   return { blob: await res.blob(), filename };
 };
 
+// Store credits available to this customer in OrnaVerse (credit notes, exchange/buyback credit,
+// advances, scheme balances). Returns { linked, total, credits }.
+export const fetchCustomerCredits = (accessToken) =>
+  apiFetch("/api/customer/credits", {
+    headers: accessToken ? { "Authorization": `Bearer ${accessToken}` } : {}
+  });
+
+// PDF of one credit's OrnaVerse document (credit note, receipt…). Returns { blob, filename }.
+export const downloadCreditDocument = async (creditId, accessToken) => {
+  let base = BACKEND_URL.replace(/\/$/, "");
+  if (window.location.protocol === "https:" && base.startsWith("http://") && !base.includes("localhost") && !base.includes("127.0.0.1")) {
+    base = base.replace(/^http:\/\//i, "https://");
+  }
+  const res = await fetch(`${base}/api/customer/credits/${encodeURIComponent(creditId)}/pdf`, {
+    headers: accessToken ? { "Authorization": `Bearer ${accessToken}` } : {},
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data?.error || `Could not download the document (HTTP ${res.status})`);
+  }
+  const disposition = res.headers.get("content-disposition") || "";
+  const filename = disposition.match(/filename="?([^";]+)"?/i)?.[1] || `Lucira-Credit-${creditId}.pdf`;
+  return { blob: await res.blob(), filename };
+};
+
 export const fetchCustomerProfile = (accessToken) =>
   apiFetch("/api/customer/profile", {
     headers: accessToken ? { "Authorization": `Bearer ${accessToken}` } : {}
@@ -649,6 +674,57 @@ export const createSchemeRazorpayPlan = (amount, tenure) =>
   apiFetch("/api/schemes/razorpay/plan", {
     method: "POST",
     body: JSON.stringify({ amount, tenure }),
+  });
+
+/* ================= DGRP APIS ================= */
+
+export const fetchDgrpConfig = () => apiFetch("/api/dgrp/config");
+
+export const createDgrpAdvanceOrder = (payload) =>
+  apiFetch("/api/dgrp/create-advance-order", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const verifyDgrpAdvancePayment = (payload) =>
+  apiFetch("/api/dgrp/verify-advance-payment", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const fetchUserDgrpPlans = (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+  return apiFetch(`/api/dgrp/user-plans${query ? `?${query}` : ""}`);
+};
+
+export const createDgrpInstallmentOrder = (payload) =>
+  apiFetch("/api/dgrp/installment/create-order", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const verifyDgrpInstallmentPayment = (payload) =>
+  apiFetch("/api/dgrp/installment/verify", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const calculateDgrpPreclose = (planId) =>
+  apiFetch("/api/dgrp/preclose/calculate", {
+    method: "POST",
+    body: JSON.stringify({ plan_id: planId }),
+  });
+
+export const createDgrpPrecloseOrder = (planId) =>
+  apiFetch("/api/dgrp/preclose/create-order", {
+    method: "POST",
+    body: JSON.stringify({ plan_id: planId }),
+  });
+
+export const verifyDgrpPreclosePayment = (payload) =>
+  apiFetch("/api/dgrp/preclose/verify", {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 
 export const fetchOffersPageSettings = () => apiFetch("/api/settings/offers-page");

@@ -19,7 +19,7 @@ import { X } from "lucide-react";
 // Only used if SalesIQ has not loaded yet - same number and message shape the
 // floating action button and AtcBar already use, so the shopper still lands in
 // an existing thread rather than nowhere.
-const EXPERT_WHATSAPP_NUMBER = "+917304464910";
+const EXPERT_WHATSAPP_NUMBER = "+917304029488";
 
 // The clipboard fallback field is looked up by id rather than held in a ref:
 // the action list is built during render, and a ref read reachable from it trips
@@ -133,7 +133,7 @@ export default function ShareIntentSheet({
       // expert thread rather than leaving the tap dead.
       const message = `Hi, I'd like more details on the: ${productTitle || ""}${shareUrl ? ` ${shareUrl}` : ""}`;
       window.open(
-        `https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`,
+        `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`,
         "_blank",
         "noopener,noreferrer"
       );
