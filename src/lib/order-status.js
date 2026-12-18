@@ -87,21 +87,31 @@ export function extractTargetDispatchDate(order) {
 }
 
 /**
+ * True only when the order itself is cancelled in Shopify.
+ * Avoids false positives when a backend payload explicitly has `cancelledAt: null`
+ * but a stale/mismatched ERP or ClickPost AWB status string says "Cancelled".
+ */
+export function isOrderCancelled(order) {
+  if (!order) return false;
+  if (order.cancelledAt || order.canceledAt || order.cancelled_at || order.cancelReason || order.cancel_reason) {
+    return true;
+  }
+  if ("cancelledAt" in order || "canceledAt" in order || "cancelled_at" in order) {
+    return false;
+  }
+  const fStatus = String(order.fulfillmentStatus || order.fulfillment_status || "").toUpperCase();
+  if (fStatus === "CANCELLED" || fStatus === "CANCELED") return true;
+  const s = String(order.status || "").trim().toUpperCase();
+  return s === "CANCELLED" || s === "CANCELED";
+}
+
+/**
  * Computes dynamic milestone timeline dates and returns the current active stage.
  */
 export function getOrderMilestoneStatus(order, clickpostData = null) {
   if (!order) return "Processing";
 
-  const isCancelled = Boolean(
-    order.cancelledAt ||
-    order.cancelled_at ||
-    order.cancelReason ||
-    order.cancel_reason ||
-    order.status === "Cancelled" ||
-    order.status === "Canceled" ||
-    (typeof order.status === "string" && order.status.toUpperCase() === "CANCELLED")
-  );
-  if (isCancelled) return "Cancelled";
+  if (isOrderCancelled(order)) return "Cancelled";
 
   const fStatus = (order.fulfillmentStatus || order.fulfillment_status || "").toUpperCase();
   const rawStatus = (order.reason_status_description || order.status || "").toLowerCase();
@@ -252,7 +262,7 @@ export function getOrderMilestoneStatus(order, clickpostData = null) {
     return "Dispatch";
   }
 
-  if (order.status && !["FULFILLED", "UNFULFILLED", "PARTIAL"].includes(String(order.status).toUpperCase())) {
+  if (order.status && !["FULFILLED", "UNFULFILLED", "PARTIAL", "CANCELLED", "CANCELED"].includes(String(order.status).trim().toUpperCase())) {
     return order.status;
   }
 

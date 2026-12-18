@@ -348,6 +348,21 @@ export const pushAppointmentConfirmed = (data) => {
 export const pushPurchase = (purchaseData) => pushEventModel("purchase", purchaseData);
 export const pushPaymentFailure = (failureData) => pushEcommerceEvent("Payment failure", failureData);
 
+// Double Gold Rate Protection (DGRP) funnel events
+export const pushDgrpEvent = (eventName, dgrpData = {}) => {
+  const payload =
+    dgrpData && (dgrpData.mobile || dgrpData.phone)
+      ? {
+          ...dgrpData,
+          mobile: toE164(dgrpData.mobile || dgrpData.phone) || dgrpData.mobile || dgrpData.phone,
+        }
+      : dgrpData;
+  pushToDataLayer({
+    event: eventName,
+    dgrp: payload,
+  });
+};
+
 export const pushRemoveFromCart = (data) => {
   pushEcommerceEvent("removeFromCart", { product: data });
 };

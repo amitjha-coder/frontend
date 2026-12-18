@@ -21,7 +21,8 @@ import { mergeGuestWishlist } from "@/redux/features/wishlist/wishlistSlice";
 import { mergeCart, getSessionId } from "@/redux/features/cart/cartSlice";
 import { pushLogin, pushSignup } from "@/lib/gtm";
 import { toE164, cleanPhoneInput } from "@/lib/phone";
-import { trackSignupSuccess } from "@/lib/signupExperiment";
+import { isScratchSignupOn, trackSignupSuccess } from "@/lib/signupExperiment";
+import { getCachedScratchConfig, loadScratchConfig, resolveScratchTheme } from "@/lib/scratchCardConfig";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 const SPIN_PRIZES = [
@@ -109,6 +110,25 @@ export function OtpSpinAuth({
     ? { tags: `signup_${experimentVariant}, signup_popup_${experimentDevice || "mobile"}` }
     : {};
   const isMobile = useMediaQuery("(max-width: 768px)");
+  // Dashboard signup settings: while the scratch card is on for this device,
+  // this form shows no wheel and uses the live theme's copy; signup itself is
+  // the dashboard scratch card (AuthDialog / the /register page). Decided after
+  // mount so the server render (which can't see the settings) never differs.
+  const [dashboardSignup, setDashboardSignup] = useState({ scratch: false, copy: null });
+  useEffect(() => {
+    let alive = true;
+    const decide = () =>
+      alive &&
+      setDashboardSignup({
+        scratch: isScratchSignupOn(isMobile ? "mobile" : "desktop"),
+        copy: resolveScratchTheme(getCachedScratchConfig()).copy,
+      });
+    decide();
+    loadScratchConfig().then(decide);
+    return () => {
+      alive = false;
+    };
+  }, [isMobile]);
   const pathname = usePathname();
   const dispatch = useDispatch();
   const controls = useAnimation();
@@ -131,7 +151,9 @@ export function OtpSpinAuth({
   const [otpError, setOtpError] = useState("");
 
   const handleStepChange = (newStep) => {
-    if (onStepChange) onStepChange(newStep);
+    // The number travels with "register" so a parent that swaps in the
+    // dashboard scratch card for signup (AuthDialog) can pre-fill it.
+    if (onStepChange) onStepChange(newStep, { mobile });
     else setStep(newStep);
   };
 
@@ -436,6 +458,13 @@ export function OtpSpinAuth({
             await loginSuccess(regData, true, true, ornaUser);
             await persistPrize(regData, wonPrize);
           }
+        } else if (!isPopup && dashboardSignup.scratch) {
+          // Standalone /login page: a new customer signs up on /register, the
+          // dashboard scratch card (in the popup AuthDialog swaps it in).
+          try {
+            sessionStorage.setItem("lucira_signup_prefill", mobile);
+          } catch {}
+          router.push("/register");
         } else {
           setIsMobileVerified(true);
           handleStepChange("register");
@@ -653,7 +682,9 @@ export function OtpSpinAuth({
   };
 
   // Wheel is desktop-only; mobile signup uses 100% Scratch Card (unless QA forced spin_wheel)
-  const showWheel = (!isMobile || experimentVariant === "spin_wheel") && (step === "register" || forceShowWheel);
+  // The desktop wheel only shows when the dashboard has the desktop scratch card off.
+  const showWheel =
+    ((!isMobile && !dashboardSignup.scratch) || experimentVariant === "spin_wheel") && (step === "register" || forceShowWheel);
 
   // Custom animation for mobile
   const isMobileView = isMobile;
@@ -832,7 +863,7 @@ export function OtpSpinAuth({
             </div>
             {!hideRegisterLink && (
               <p className="text-center text-sm md:text-base mt-2.5 text-[#5B5B5B]">
-                New user? <span className="cursor-pointer font-bold underline text-[#5a413f]" onClick={() => handleStepChange("register")}>Register</span>
+                New user? <span className="cursor-pointer font-bold underline text-[#5a413f]" onClick={() => (!isPopup && dashboardSignup.scratch ? router.push("/register") : handleStepChange("register"))}>Register</span>
               </p>
             )}
           </>
@@ -900,8 +931,12 @@ export function OtpSpinAuth({
 
         {step === "register" && (
           <div className="overflow-hidden">
-            <p className="mb-2 text-center text-lg md:text-xl leading-tight font-medium text-black uppercase mx-auto mt-0 cursor-pointer" onClick={() => firstNameRef.current?.focus()}>REGISTER & UNLOCK YOUR REWARDS</p>
-            <p className="text-sm md:text-base font-medium text-[#5B5B5B] text-center mb-[18px] tracking-wider leading-relaxed max-w-[100%] mx-auto cursor-pointer" onClick={() => firstNameRef.current?.focus()}>Get ₹500 Assured + Spin the Wheel for More!</p>
+            <p className="mb-2 text-center text-lg md:text-xl leading-tight font-medium text-black uppercase mx-auto mt-0 cursor-pointer" onClick={() => firstNameRef.current?.focus()}>
+              {showWheel || !dashboardSignup.copy ? "REGISTER & UNLOCK YOUR REWARDS" : dashboardSignup.copy.detailsTitle}
+            </p>
+            <p className="text-sm md:text-base font-medium text-[#5B5B5B] text-center mb-[18px] tracking-wider leading-relaxed max-w-[100%] mx-auto cursor-pointer" onClick={() => firstNameRef.current?.focus()}>
+              {showWheel ? "Get ₹500 Assured + Spin the Wheel for More!" : dashboardSignup.copy?.detailsSubtitle || "Create your account to unlock your rewards"}
+            </p>
             <div className="space-y-4">
               <div className="flex flex-col mb-[8px]">
                 <input
@@ -963,7 +998,9 @@ export function OtpSpinAuth({
                 onClick={handleSpinAndRegister}
                 disabled={isSpinning || loading}
               >
-                {isSpinning ? "SPINNING..." : "SPIN & CREATE ACCOUNT"}
+                {isSpinning
+                  ? showWheel ? "SPINNING..." : "CREATING ACCOUNT..."
+                  : showWheel ? "SPIN & CREATE ACCOUNT" : (dashboardSignup.copy?.createAccountCta || "Create Account").toUpperCase()}
               </button>
               <div className="flex items-center justify-center gap-2 text-[12px] text-black mt-[8px]">
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">

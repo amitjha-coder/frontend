@@ -29,6 +29,7 @@ export async function GET() {
     "/blogs/stories",
     "/pages/sitemap",
     "/pages/store-locator",
+    "/pages/double-gold-rate-protection",
     "/pages/jewelry-size-guide",
     "/llms.txt",
     "/llms-full.txt",

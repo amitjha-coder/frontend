@@ -120,6 +120,7 @@ function getVariantForBase(product, selectedBase, prefer9KT = false) {
 // before "mq" so MQ_AI is claimed by the right slot.
 const EXTRA_SHOT_CODES = [
   "mv-ai", "mv_ai", "mv",
+  "cv-ai", "cv_ai", "cv",
   "mq-ai", "mq_ai", "mq",
   "mh-ai", "mh_ai", "mh",
   "ci-ai", "ci_ai", "ci",
@@ -194,7 +195,11 @@ function getImagesForBase(product, selectedBase) {
   EXTRA_SHOT_CODES.forEach((code) => {
     allImages.forEach((img) => {
       const alt = String(img.alt || "").toLowerCase();
-      if (!alt || !alt.includes(code)) return;
+      if (!alt) return;
+      const matchesCode = code === "cv"
+        ? /(?:^|[^a-z])cv(?:$|[^a-z])/.test(alt)
+        : alt.includes(code);
+      if (!matchesCode) return;
       if (NON_PRODUCT_ALTS.some((skip) => alt.includes(skip))) return;
       // A shot whose alt names a colour is a colour shot; steps 1–3 own those,
       // and picking it up here would put another colour's photo on this card.

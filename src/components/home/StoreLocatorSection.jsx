@@ -22,7 +22,7 @@ import { storesForSurface, formatTimings, storeStatus, designsLink } from "@/lib
 
 // Homepage stores section "Book Store Ride" CTA: opens WhatsApp with this message.
 const STORE_SECTION_RIDE_MESSAGE = "Hi, please book my ride to the nearest Lucira store.";
-const STORE_SECTION_RIDE_URL = `https://api.whatsapp.com/send/?phone=+917304464910&text=${encodeURIComponent(STORE_SECTION_RIDE_MESSAGE)}&type=phone_number&app_absent=0`;
+const STORE_SECTION_RIDE_URL = `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(STORE_SECTION_RIDE_MESSAGE)}&type=phone_number&app_absent=0`;
 
 function ServiceCard({ item }) {
   return (

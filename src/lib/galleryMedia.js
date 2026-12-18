@@ -19,7 +19,8 @@ export function sortGalleryMedia(media, activeColor, activeVariant) {
     if (!media || media.length === 0) return [];
 
     const COLOR_TOKENS = ["white", "yellow", "rose", "plt", "platinum"];
-    const ALWAYS_SHOW_CODES = ["mv-ai", "mv_ai", "mv", "mq-ai", "mq_ai", "mq", "mh-ai", "mh_ai", "mh", "ci-ai", "ci_ai", "ci", "360v", "360°"];
+    const ALWAYS_SHOW_CODES = ["mv-ai", "mv_ai", "mv", "cv-ai", "cv_ai", "mq-ai", "mq_ai", "mq", "mh-ai", "mh_ai", "mh", "ci-ai", "ci_ai", "ci", "360v", "360°"];
+    const isCvCode = (text) => /(?:^|[^a-z])cv(?:$|[^a-z])/.test(text);
 
     const formattedMedia = media
       .filter(m => {
@@ -65,13 +66,13 @@ export function sortGalleryMedia(media, activeColor, activeVariant) {
 
     const buckets = {
       color: [],
-      codes: { "mv-ai": [], mv: [], "mq-ai": [], mq: [], "mh-ai": [], mh: [], "ci-ai": [], ci: [], v360: [] },
+      codes: { "mv-ai": [], mv: [], "cv-ai": [], cv: [], "mq-ai": [], mq: [], "mh-ai": [], mh: [], "ci-ai": [], ci: [], v360: [] },
       cert: [],
       extras: []
     };
 
     formattedMedia.forEach(item => {
-      const alt = (item.alt || "").toLowerCase();
+      const alt = (item.alt || item.altText || item.previewImage?.altText || "").toLowerCase();
       const urlString = (item.url || item.sources?.[0]?.url || item.preview || item.previewImage?.url || "").toLowerCase();
       const itemColor = getColorFromAlt(alt);
       const isAnyColor = COLOR_TOKENS.some(c => alt.includes(c));
@@ -81,8 +82,17 @@ export function sortGalleryMedia(media, activeColor, activeVariant) {
         return;
       }
 
+      const isCvAi =
+        alt.includes("cv-ai") ||
+        alt.includes("cv_ai") ||
+        alt.includes("cv ai") ||
+        (isCvCode(alt) && (urlString.includes("cv_ai") || urlString.includes("cv-ai")));
+      const isCv = isCvCode(alt);
+
       const isCodeMatch =
         ALWAYS_SHOW_CODES.some(code => alt.includes(code)) ||
+        isCvAi ||
+        isCv ||
         (alt.includes("mv") && (urlString.includes("mv_ai") || urlString.includes("mv-ai")));
       
       if (isColorMatch(itemColor, targetColor) || (!isAnyColor && isCodeMatch)) {
@@ -95,6 +105,10 @@ export function sortGalleryMedia(media, activeColor, activeVariant) {
           buckets.codes["mv-ai"].push(item);
         } else if (alt.includes("mv")) {
           buckets.codes.mv.push(item);
+        } else if (isCvAi) {
+          buckets.codes["cv-ai"].push(item);
+        } else if (isCv) {
+          buckets.codes.cv.push(item);
         } else if (alt.includes("mq-ai") || alt.includes("mq_ai") || alt.includes("mq ai")) {
           buckets.codes["mq-ai"].push(item);
         } else if (alt.includes("mq")) {
@@ -136,7 +150,7 @@ export function sortGalleryMedia(media, activeColor, activeVariant) {
 
     const takeColor = () => buckets.color.shift() || null;
     const takeCode = () => {
-      for (const key of ["mv-ai", "mv", "mq-ai", "mq", "mh-ai", "mh", "ci-ai", "ci", "360v"]) {
+      for (const key of ["mv-ai", "mv", "cv-ai", "cv", "mq-ai", "mq", "mh-ai", "mh", "ci-ai", "ci", "360v"]) {
         const k = key === "360v" ? "v360" : key;
         if (buckets.codes[k]?.length) return buckets.codes[k].shift();
       }

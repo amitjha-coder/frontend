@@ -304,7 +304,7 @@ export const NECKLACE_SHAPE_ITEMS = [
   { label: 'Oval', href: '/collections/oval-lab-grown-diamond-neckalces', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Oval_Shop_by_Shape_Engagement_Ring_F2.png?v=1777697847' },
   { label: 'Pear', href: '/collections/pear-lab-grown-diamond-neckalces', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Pear_Shop_by_Shape_Engagement_Ring_F2.png?v=1777697857' },
   { label: 'Princess', href: '/collections/princess-lab-grown-diamond-neckalces', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Princess_Shop_by_Shape_Engagement_Ring_F2.png?v=1777697884' },
-  { label: 'Heart', href: '/collections/heart-lab-grown-diamond-neckalces', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Heart_Shop_by_Shape_Engagement_Ring_F2.png?v=1777697936' },
+  { label: 'Heart', href: '/collections/heart-pendants', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Heart_Shop_by_Shape_Engagement_Ring_F2.png?v=1777697936' },
   { label: 'Special Cuts', href: '/collections/special-cuts-lab-grown-diamond-neckalces', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Hexa_1.png?v=1777724104' },
 ];
 

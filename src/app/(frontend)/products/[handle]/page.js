@@ -532,6 +532,7 @@ async function getProduct(handle) {
       sku: v.sku,
       price: Number(v.price.amount),
       compare_price: v.compareAtPrice ? Number(v.compareAtPrice.amount) : null,
+      availableForSale: v.availableForSale === true,
       inStock: v.availableForSale === true && v.currentlyNotInStock === false,
       inventoryQuantity: (v.availableForSale === true && v.currentlyNotInStock === false) ? 10 : 0,
       image: v.image?.url,
@@ -609,8 +610,16 @@ async function getProduct(handle) {
   delete product.products_audio;
   delete product.jewelry_on_emi;
 
+  const defaultVariant = mappedVariants.find((v) => v.inStock) || mappedVariants[0] || null;
+  const variantPrices = mappedVariants
+    .map((v) => Number(v.price))
+    .filter((p) => Number.isFinite(p) && p > 0);
+  const lowestPrice = variantPrices.length > 0 ? Math.min(...variantPrices) : (defaultVariant?.price || 0);
+
   return {
     ...product,
+    price: lowestPrice,
+    compare_price: defaultVariant?.compare_price ?? null,
     audioUrl,
     jewelryOnEmi,
     id: product.id.split("/").pop(),
@@ -698,11 +707,11 @@ export default async function ProductPage({ params }) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }}
       />
       <ProductPageClient
         product={rawProduct}

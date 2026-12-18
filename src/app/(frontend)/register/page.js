@@ -4,15 +4,48 @@ import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useRouter } from "next/navigation";
 import { OtpSpinAuth } from "@/components/auth/OtpSpinAuth";
+import { ScratchCardAuth } from "@/components/auth/scratch/ScratchCardAuth";
+import { loadScratchConfig } from "@/lib/scratchCardConfig";
+import { isScratchSignupOn } from "@/lib/signupExperiment";
 
 export default function RegisterPage() {
   const { user } = useSelector((state) => state.user);
   const router = useRouter();
   const [step, setStep] = useState("register");
+  // Signup here follows the dashboard like every other signup surface: the
+  // scratch card in the live theme while it's on for this device, the old
+  // register form (with the wheel on desktop) only when the dashboard has it
+  // off. null = still reading the settings (the layout renders them in, so
+  // this is near-instant).
+  const [signup, setSignup] = useState(null);
+  // A fresh signup logs the user in while the reward is still on screen. Hold
+  // the redirect until they leave that screen themselves.
+  const [scratchDone, setScratchDone] = useState(false);
+  // Number a new customer already verified on /login, pre-filled once.
+  const [prefill] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      const v = sessionStorage.getItem("lucira_signup_prefill") || "";
+      sessionStorage.removeItem("lucira_signup_prefill");
+      return v;
+    } catch {
+      return "";
+    }
+  });
 
-  // A fresh signup logs the user in while the reward coupon is still on screen.
-  // Hold the redirect until they leave that screen themselves.
-  const showingReward = step === "success";
+  useEffect(() => {
+    let alive = true;
+    loadScratchConfig().then(() => {
+      if (!alive) return;
+      const desktop = !window.matchMedia("(max-width: 768px)").matches;
+      setSignup({ scratch: isScratchSignupOn(desktop ? "desktop" : "mobile"), layout: desktop ? "desktop" : "mobile" });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const showingReward = step === "success" || (signup?.scratch && !!user && !scratchDone);
 
   useEffect(() => {
     if (user && !showingReward) {
@@ -21,6 +54,23 @@ export default function RegisterPage() {
   }, [user, showingReward, router]);
 
   if (user && !showingReward) return null;
+  if (!signup) return <div className="min-h-[90vh] bg-[#FDFBF9]" />;
+
+  if (signup.scratch) {
+    return (
+      <div className="min-h-[90vh] bg-[#FDFBF9]">
+        <ScratchCardAuth
+          layout={signup.layout}
+          initialMobile={prefill}
+          onClose={() => {
+            setScratchDone(true);
+            if (!user) router.push("/");
+          }}
+          onSuccess={() => router.push("/admin")}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[90vh] flex items-center justify-center bg-[#FDFBF9] px-4 py-12">

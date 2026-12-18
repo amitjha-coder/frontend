@@ -248,12 +248,12 @@ export function FindLuciraStore({
                     : null) ||
                   (store.phone
                     ? (store.phone.startsWith("tel:") ? store.phone : `tel:${store.phone.replace(/\s+/g, "")}`)
-                    : "tel:+917304464910");
+                    : "tel:+917304029488");
 
                 const appointmentUrl =
                   storeConfig?.links?.appointment ||
                   storeConfig?.links?.whatsapp ||
-                  `https://wa.me/+917304464910?text=${encodeURIComponent(
+                  `https://wa.me/+917304029488?text=${encodeURIComponent(
                     `I'd like to book an appointment at ${displayName} for ${product?.title || "Lucira jewelry"}`
                   )}`;
 

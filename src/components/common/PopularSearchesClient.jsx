@@ -14,12 +14,9 @@ import { footerStoreLinks } from "@/lib/storeContent";
 
 const STORE_LINKS_TITLE = "Visit our stores:";
 
-// Not a store page — a city landing collection that has always sat fifth in the
-// store list. Everything else in that group is generated from the stores
-// configured in Dashboard → Stores.
-const EXTRA_STORE_LINKS = [
-  { position: 4, label: "Lab Grown Diamond Jewellery in Mumbai", href: "https://www.lucirajewelry.com/collections/lab-grown-diamonds-in-mumbai" },
-];
+// Non-store links to splice into the store list ({ position, label, href }).
+// The store links themselves are generated from Dashboard → Stores.
+const EXTRA_STORE_LINKS = [];
 
 const SEARCH_DATA = [
   {
@@ -96,7 +93,7 @@ const SEARCH_DATA = [
   {
     title: "Necklaces & Bracelets",
     links: [
-      { label: "Diamond Tennis Bracelet", href: "/collections/diamond-tennis-bracelets" },
+      { label: "Diamond Tennis Bracelet", href: "/collections/tennis-bracelets" },
       { label: "Lab Grown Diamond Necklace", href: "/collections/necklaces" },
       { label: "Pendants For Women", href: "/collections/pendant-necklaces" },
       { label: "Diamond Bracelet", href: "/collections/bracelets" },

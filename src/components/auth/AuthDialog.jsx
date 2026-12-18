@@ -13,7 +13,7 @@ import { AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { OtpSpinAuth } from "./OtpSpinAuth";
 import { ScratchCardAuth } from "./scratch/ScratchCardAuth";
-import { VARIANT_SCRATCH, VARIANT_SPIN } from "@/lib/signupExperiment";
+import { isScratchSignupOn, VARIANT_SCRATCH, VARIANT_SPIN } from "@/lib/signupExperiment";
 import { CheckoutAuthForm } from "@/components/checkout/CheckoutAuthForm";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { runPendingLoginAction, clearPendingLoginAction } from "@/hooks/useAtcLoginGate";
@@ -154,7 +154,11 @@ export function AuthDialog({
     }, 50);
   };
 
-  const handleStepChange = (step) => {
+  // Number already entered in the login form, carried into the scratch card
+  // when a new customer is sent to signup (see `signupScratch` below).
+  const [prefillMobile, setPrefillMobile] = useState("");
+  const handleStepChange = (step, extra) => {
+    if (step === "register" && extra?.mobile) setPrefillMobile(extra.mobile);
     setCurrentStep(step);
   };
 
@@ -170,14 +174,29 @@ export function AuthDialog({
   const isScratchOnDesktop =
     !isMobile && experimentDevice === "desktop" && !isCartOrCheckout && experimentVariant === VARIANT_SCRATCH;
 
-  if (isScratchOnMobile || isScratchOnDesktop) {
+  // Every other signup intent (login modal → "Register" or a new number
+  // after OTP, Offers page, any opener asking for the register step / reward
+  // popup) uses the dashboard scratch card too whenever the dashboard has it
+  // on for this device, so the old wheel and its hard-coded copy never show
+  // while a festival theme is live. Logging in as an existing customer, and
+  // the cart / checkout login, are unchanged.
+  const signupIntent = currentStep === "register" || finalForceShowWheel;
+  const signupScratch =
+    !experimentDevice && !isCartOrCheckout && signupIntent && isScratchSignupOn(isMobile ? "mobile" : "desktop");
+
+  if (isScratchOnMobile || isScratchOnDesktop || signupScratch) {
+    const layout = isScratchOnDesktop || (signupScratch && !isMobile) ? "desktop" : "mobile";
     return (
       <AnimatePresence>
         {isOpen && (
           <ScratchCardAuth
             key="scratch-card"
-            layout={isScratchOnDesktop ? "desktop" : "mobile"}
-            onClose={handleClose}
+            layout={layout}
+            initialMobile={signupScratch ? prefillMobile : ""}
+            onClose={() => {
+              setPrefillMobile("");
+              handleClose();
+            }}
             onSuccess={handleSuccess}
           />
         )}

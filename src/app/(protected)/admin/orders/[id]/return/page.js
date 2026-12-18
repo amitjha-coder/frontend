@@ -162,7 +162,11 @@ export default function RequestReturnPage() {
     let message = "We couldn't find any items eligible for return on this order.";
     let Icon = PackageX;
 
-    if (reason === "WINDOW_EXPIRED") {
+    if (reason === "DGRP_EXCHANGE_ONLY") {
+      Icon = ShieldCheck;
+      title = "Eligible for exchange only";
+      message = "Double Gold Rate Protection (DGRP) orders are eligible for exchange only after plan completion and delivery; money-back refunds do not apply. Please contact our team on WhatsApp to coordinate an exchange.";
+    } else if (reason === "WINDOW_EXPIRED") {
       Icon = CalendarClock;
       title = "Return window has closed";
       message = `Returns can be requested within ${data?.windowDays || 15} days of delivery${data?.deadline ? `. This order's window closed on ${formatDate(data.deadline)}.` : "."}`;
@@ -187,6 +191,19 @@ export default function RequestReturnPage() {
             <h3 className="font-figtree text-lg md:text-2xl font-bold text-zinc-900">{title}</h3>
             <p className="font-figtree text-sm text-zinc-500 leading-relaxed">{message}</p>
           </div>
+
+          {reason === "DGRP_EXCHANGE_ONLY" && (
+            <div className="pt-2">
+              <a
+                href={`https://wa.me/+917304464910?text=${encodeURIComponent(`Hi Lucira team, I would like to request an exchange for my DGRP order ${data?.orderName || id}.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-figtree inline-flex items-center gap-2 px-6 py-3 bg-[#5A413F] text-white text-[11px] font-bold uppercase tracking-[0.15em] rounded-[1.25rem] hover:bg-[#4A3533] transition-colors"
+              >
+                <RefreshCcw size={14} /> Request exchange on WhatsApp
+              </a>
+            </div>
+          )}
 
           {data?.existingReturns?.length > 0 && (
             <div className="pt-2">

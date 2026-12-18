@@ -346,6 +346,7 @@ export function ScratchCardAuth({
   layout = "mobile",
   desktop: desktopOverride,
   onLayoutMetrics, // dashboard preview: desktop column vs card fit, see below
+  initialMobile = "", // number already typed elsewhere (login modal → signup), pre-filled
 }) {
   const isDesktop = layout === "desktop";
   const router = useRouter();
@@ -396,7 +397,7 @@ export function ScratchCardAuth({
   const [userType, setUserType] = useState(init.userType); // new | existing
   const [lookupReward, setLookupReward] = useState(init.lookupReward);
   const [reward, setReward] = useState(init.reward);
-  const [mobile, setMobile] = useState(init.mobile);
+  const [mobile, setMobile] = useState(() => init.mobile || (demo ? "" : cleanPhoneInput(String(initialMobile || "")).slice(-10)));
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtpDigits] = useState(EMPTY_OTP);
@@ -680,6 +681,30 @@ export function ScratchCardAuth({
   const handleClose = () => {
     if (loggedIn && !demo) router.refresh();
     onClose?.();
+  };
+
+  // Track pointerdown on the overlay itself so dragging out of the card (e.g.
+  // while scratching or selecting input text) doesn't accidentally dismiss it.
+  const backdropPointerDownRef = useRef(false);
+  const handleBackdropPointerDown = (e, selfOnly = false) => {
+    if (selfOnly && e.target !== e.currentTarget) {
+      backdropPointerDownRef.current = false;
+      return;
+    }
+    e.stopPropagation();
+    backdropPointerDownRef.current = true;
+  };
+  const handleBackdropClick = (e, selfOnly = false) => {
+    if (selfOnly && e.target !== e.currentTarget) {
+      backdropPointerDownRef.current = false;
+      return;
+    }
+    const shouldClose = backdropPointerDownRef.current;
+    backdropPointerDownRef.current = false;
+    if (shouldClose) {
+      e.stopPropagation();
+      handleClose();
+    }
   };
 
   const handleContinueShopping = () => {
@@ -1127,7 +1152,7 @@ export function ScratchCardAuth({
     const frameWidth = cardSize * 2 + DESK_FRAME_PAD * 2 + DESK_GAP;
     return createPortal(
       <motion.div
-        className="fixed inset-0 z-[2000] flex overflow-y-auto py-6"
+        className="fixed inset-0 z-[2000] flex overflow-y-auto py-6 pointer-events-auto"
         style={rootVars}
         role="dialog"
         aria-modal="true"
@@ -1135,11 +1160,25 @@ export function ScratchCardAuth({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        onPointerDown={(e) => handleBackdropPointerDown(e, true)}
+        onClick={(e) => handleBackdropClick(e, true)}
       >
         {backdrop.image && (
-          <div className="fixed inset-0 bg-center bg-cover" aria-hidden="true" style={{ backgroundImage: `url("${backdrop.image}")` }} />
+          <div
+            className="fixed inset-0 bg-center bg-cover"
+            aria-hidden="true"
+            style={{ backgroundImage: `url("${backdrop.image}")` }}
+            onPointerDown={(e) => handleBackdropPointerDown(e)}
+            onClick={(e) => handleBackdropClick(e)}
+          />
         )}
-        <div className="fixed inset-0" aria-hidden="true" style={{ background: backdrop.color, opacity: backdropOpacity }} />
+        <div
+          className="fixed inset-0"
+          aria-hidden="true"
+          style={{ background: backdrop.color, opacity: backdropOpacity }}
+          onPointerDown={(e) => handleBackdropPointerDown(e)}
+          onClick={(e) => handleBackdropClick(e)}
+        />
         {!reduce && !revealed && <AmbientEffects ambient={effects.ambient} />}
 
         {/* m-auto centres without clipping on short windows */}
@@ -1197,7 +1236,7 @@ export function ScratchCardAuth({
 
   return createPortal(
     <motion.div
-      className="fixed left-0 right-0 top-0 z-[2000]"
+      className="fixed left-0 right-0 top-0 z-[2000] pointer-events-auto"
       style={{ height: "100dvh", ...rootVars }}
       role="dialog"
       aria-modal="true"
@@ -1208,14 +1247,28 @@ export function ScratchCardAuth({
     >
       {/* Optional festive backdrop image, tinted by the backdrop colour on top */}
       {backdrop.image && (
-        <div className="absolute inset-0 bg-center bg-cover" aria-hidden="true" style={{ backgroundImage: `url("${backdrop.image}")` }} />
+        <div
+          className="absolute inset-0 bg-center bg-cover"
+          aria-hidden="true"
+          style={{ backgroundImage: `url("${backdrop.image}")` }}
+          onPointerDown={(e) => handleBackdropPointerDown(e)}
+          onClick={(e) => handleBackdropClick(e)}
+        />
       )}
-      <div className="absolute inset-0" aria-hidden="true" style={{ background: backdrop.color, opacity: backdropOpacity }} />
+      <div
+        className="absolute inset-0"
+        aria-hidden="true"
+        style={{ background: backdrop.color, opacity: backdropOpacity }}
+        onPointerDown={(e) => handleBackdropPointerDown(e)}
+        onClick={(e) => handleBackdropClick(e)}
+      />
 
       {/* Sized from the keyboard-closed height so the card stays put */}
       <div
         className="absolute z-10 left-0 right-0 top-0 flex flex-col items-center justify-center"
         style={{ height: Math.max(cardSize + badgeAbove + 40, baseHeight - 220) }}
+        onPointerDown={(e) => handleBackdropPointerDown(e, true)}
+        onClick={(e) => handleBackdropClick(e, true)}
       >
         {/* Paused while typing: the keyboard covers most of it and it shouldn't distract */}
         {!reduce && !revealed && !keyboardOpen && <AmbientEffects ambient={effects.ambient} />}

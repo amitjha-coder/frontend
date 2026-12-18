@@ -1,5 +1,5 @@
 import { pushPromoClick } from "@/lib/gtm";
-import { getCachedScratchConfig } from "@/lib/scratchCardConfig";
+import { getCachedScratchConfig, hasDashboardScratchConfig } from "@/lib/scratchCardConfig";
 
 // Signup popup: 100% scratch card on mobile; desktop gets it when the dashboard switch is on, else the wheel.
 export const SIGNUP_EXPERIMENT_ID = "signup_popup_mobile_v1";
@@ -56,6 +56,25 @@ export function getDesktopSignupVariant(config = getCachedScratchConfig()) {
   } catch {}
   if (SCRATCH_PERCENT <= 0) return VARIANT_SPIN;
   return config?.desktop?.enabled === true ? VARIANT_SCRATCH : VARIANT_SPIN;
+}
+
+/**
+ * Every signup surface (auto popup, "Register", Offers, /register) asks this
+ * before choosing what to show: true → the dashboard scratch card, false → the
+ * spin wheel (only when the dashboard turned the scratch card off for that
+ * device, or QA forced `?signup_variant=spin_wheel`). If the dashboard
+ * settings were never available here it is true, so an outage shows the
+ * neutral scratch card instead of the old wheel.
+ */
+export function isScratchSignupOn(device) {
+  const variant = device === "desktop" ? getDesktopSignupVariant() : getSignupVariant();
+  if (variant === VARIANT_SCRATCH) return true;
+  if (typeof window !== "undefined") {
+    try {
+      if (new URLSearchParams(window.location.search).get("signup_variant") === VARIANT_SPIN) return false;
+    } catch {}
+  }
+  return !hasDashboardScratchConfig();
 }
 
 // Desktop scratch-card frequency ("day" / "week"); "session" relies on the

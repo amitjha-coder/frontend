@@ -19,6 +19,8 @@ async function shopifyStorefrontFetch(query, variables = {}) {
     return data.data;
 }
 
+// Menu changes
+
 async function shopifyAdminFetch(query, variables = {}) {
     const res = await fetch(`https://${SHOP_DOMAIN}/admin/api/2024-10/graphql.json`, {
         method: "POST",
