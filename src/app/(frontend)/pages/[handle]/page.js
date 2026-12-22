@@ -4,6 +4,7 @@ import { getSilverRateCityMeta, getSilverRateStateMeta, getSilverRateUtMeta, get
 import { getPlatinumRateCityMeta, getPlatinumRateStateMeta, getPlatinumRateUtMeta, getPlatinumRateHistory } from "@/lib/platinumRate";
 import { istRateStamp, ALREADY_DATED } from "@/lib/rateStamp";
 import { notFound } from "next/navigation";
+import { isNoindexPage } from "@/lib/seo/noindexPages";
 import "@/styles/gold-rate.css";
 
 import ContactSection from "@/components/common/ContactSection";
@@ -337,6 +338,11 @@ export async function generateMetadata({ params }) {
   return {
     title,
     description,
+    // Rate pages on the NOINDEX list (lib/seo/noindexPages.js): kept out of search results.
+    // proxy.js sends the matching X-Robots-Tag header too.
+    ...(isNoindexPage(handle)
+      ? { robots: { index: false, follow: false, googleBot: { index: false, follow: false } } }
+      : {}),
     alternates: {
       canonical: `/pages/${handle}`,
     },
