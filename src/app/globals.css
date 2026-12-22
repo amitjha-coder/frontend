@@ -1626,3 +1626,10 @@ iframe[id*="phonepe-transact"]::-webkit-scrollbar,
 }
 
 
+
+/* Product card "View similar" icon: the shape comes from /icons/view-similar.svg (a mask), the colour from
+   currentColor (bg-current), so it follows the button's text colour on hover like the inline SVG it replaces. */
+.icon-view-similar {
+  -webkit-mask: url(/icons/view-similar.svg) center / 100% 100% no-repeat;
+  mask: url(/icons/view-similar.svg) center / 100% 100% no-repeat;
+}
