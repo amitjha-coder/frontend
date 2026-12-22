@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import LazyImage from "../common/LazyImage";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
@@ -36,6 +37,8 @@ import { fetchSameCollectionProducts } from "@/lib/sameCollection";
 import ProductCardCta from "./ProductCardCta";
 import { trackProductClick as trackSearchProductClick } from "@/lib/searchAnalytics";
 import { getProductStock, applyProductStock, shopifyProductId } from "@/lib/dashboardStockBatch";
+
+const DEAL_BADGE_ICON = "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/deal-badge.svg?v=1797943464";
 
 const clientReviewStatsCache = new Map();
 // Keyed by variant only, since it's a direct Shopify read. Stores the in-flight
@@ -1017,9 +1020,8 @@ const ProductCard = ({ product: listingProduct, fixedPrice, fixedComparePrice, c
             {dealLabels.length > 0 && (
               <div className="flex items-center gap-1.5 min-w-0 mt-1 font-figtree font-semibold text-[10px] @[13rem]:text-[11px] @[19rem]:text-sm leading-[1.4] tracking-normal">
                 <div className="min-w-0 inline-flex items-center gap-1 @[19rem]:gap-1.5 text-[#108548] bg-[#F0F9F4] rounded-full px-1.5 @[19rem]:px-3 py-1">
-                  {/* Fixed-colour icon: a cached file instead of 2.9KB of SVG in every card's HTML. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/icons/deal-badge.svg" alt="" aria-hidden="true" width={20} height={20} className="w-4 h-4 @[19rem]:w-5 @[19rem]:h-5 shrink-0 hidden @[13rem]:block" />
+                  {/* Fixed-colour icon from the Shopify CDN: one cached file instead of 2.9KB of SVG in every card's HTML. */}
+                  <Image src={DEAL_BADGE_ICON} unoptimized alt="" aria-hidden="true" width={20} height={20} className="w-4 h-4 @[19rem]:w-5 @[19rem]:h-5 shrink-0 hidden @[13rem]:block" />
                   <div className="min-w-0 overflow-hidden">
                     <AnimatePresence mode="wait" initial={false}>
                       <motion.span key={currentLabelIndex % dealLabels.length} initial={{ opacity: 0, y: 2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -2 }} transition={{ duration: 0.25, ease: "easeInOut" }} className="block capitalize whitespace-nowrap truncate">
