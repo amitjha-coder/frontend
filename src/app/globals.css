@@ -1626,3 +1626,11 @@ iframe[id*="phonepe-transact"]::-webkit-scrollbar,
 }
 
 
+
+/* Product card "View similar" icon: the shape comes from view-similar.svg on the Shopify CDN (a mask; the CDN
+   sends Access-Control-Allow-Origin: *, which cross-origin masks need), the colour from currentColor (bg-current),
+   so it follows the button's text colour on hover like the inline SVG it replaces. */
+.icon-view-similar {
+  -webkit-mask: url(https://cdn.shopify.com/s/files/1/0739/8516/3482/files/view-similar.svg?v=1797943468) center / 100% 100% no-repeat;
+  mask: url(https://cdn.shopify.com/s/files/1/0739/8516/3482/files/view-similar.svg?v=1797943468) center / 100% 100% no-repeat;
+}

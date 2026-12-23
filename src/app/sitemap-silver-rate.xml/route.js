@@ -1,5 +1,6 @@
 import { getAllPages } from "@/lib/pages";
 import { buildUrlset, xmlResponse } from "@/lib/sitemapXml";
+import { isNoindexPage } from "@/lib/seo/noindexPages";
 
 export const dynamic = "force-static";
 
@@ -13,6 +14,8 @@ export async function GET() {
 
   const entries = pages
     .filter((page) => page.handle.includes("silver-rate-today"))
+    // NOINDEX list (lib/seo/noindexPages.js): a noindex page does not belong in the sitemap.
+    .filter((page) => !isNoindexPage(page.handle))
     .map((page) => ({
       url: `${BASE_URL}/pages/${page.handle}`,
       lastModified: new Date(),

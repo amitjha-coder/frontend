@@ -3,7 +3,7 @@
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, Pagination, Autoplay } from "swiper/modules";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import shopifyLoader from "@/utils/shopifyLoader";
@@ -12,6 +12,78 @@ import { pushPromoClick } from "@/lib/gtm";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
+
+// Desktop = Tailwind `lg` (64rem / 1024px), the same split as the `hidden lg:block` / `block lg:hidden` boxes below.
+const DESKTOP_MQ = "(min-width: 64rem)";
+const MOBILE_MQ = "(max-width: 63.99rem)";
+// 1×1 transparent GIF: what the <picture> shows on the screen size a poster is NOT for, so it is never downloaded.
+const BLANK_IMG = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/** Poster URL at the size it is shown (Shopify CDN `width` param); the URL unchanged if it can't be resized. */
+function posterAt(src, width) {
+  if (!src) return "";
+  try {
+    return shopifyLoader({ src, width });
+  } catch {
+    return src;
+  }
+}
+
+/** true / false once mounted (does this screen match `desktop`?), null during the server render. Follows resize/rotation. */
+function useScreenMatches(desktop) {
+  const [matches, setMatches] = useState(null);
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_MQ);
+    const update = () => setMatches(desktop ? mq.matches : !mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, [desktop]);
+  return matches;
+}
+
+/**
+ * One hero video box (desktop or mobile). Speed, with the same look:
+ *  - the poster paints first as a normal image, and only the poster for this screen size is downloaded
+ *    (<picture> + media query); the first slide's poster is high priority (it is the page's main image);
+ *  - the <video> is added only on the screen size it is for, so a phone never downloads the desktop video
+ *    (both used to download: CSS-hidden autoplay videos still load); preload="metadata", not "auto";
+ *  - only the first slide autoplays; other slides start when they come into view (handleSlideChange).
+ */
+function HeroVideo({ src, poster, desktop, first, alt }) {
+  const show = useScreenMatches(desktop);
+  const posterUrl = posterAt(poster, desktop ? 1920 : 1080);
+  return (
+    <>
+      {posterUrl && (
+        <picture>
+          <source media={desktop ? DESKTOP_MQ : MOBILE_MQ} srcSet={posterUrl} />
+          <img
+            src={BLANK_IMG}
+            alt={alt}
+            fetchPriority={first ? "high" : "auto"}
+            loading={first ? "eager" : "lazy"}
+            decoding="async"
+            className="absolute inset-0 w-full h-full object-cover object-top block"
+            draggable={false}
+          />
+        </picture>
+      )}
+      {show && (
+        <video
+          src={src}
+          poster={posterUrl || undefined}
+          autoPlay={first}
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          className="absolute inset-0 w-full h-full object-cover object-top block"
+        />
+      )}
+    </>
+  );
+}
 
 export default function HeroBanner({ initialData = [], surface = "homepage", settings = {} }) {
   // SEO: the homepage has one static H1 above the slider, so slide titles there
@@ -148,15 +220,12 @@ export default function HeroBanner({ initialData = [], surface = "homepage", set
                 {/* Desktop view (1920x823 aspect ratio matches all desktop banners) */}
                 <div className="hidden lg:block w-full aspect-[1920/823] relative overflow-hidden bg-black/5">
                   {isVideo ? (
-                    <video
+                    <HeroVideo
                       src={desktopVideoSrc}
-                      poster={desktopPoster || undefined}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      preload="auto"
-                      className="w-full h-full object-cover object-top block"
+                      poster={desktopPoster}
+                      desktop
+                      first={index === 0}
+                      alt={slide.alt || slide.name || "Hero Banner"}
                     />
                   ) : (
                     <Image
@@ -177,15 +246,12 @@ export default function HeroBanner({ initialData = [], surface = "homepage", set
                 {/* Mobile view (1080x1350 aspect ratio matches all mobile banners) */}
                 <div className="block lg:hidden w-full aspect-[1080/1350] relative overflow-hidden bg-black/5">
                   {isVideo ? (
-                    <video
+                    <HeroVideo
                       src={mobileVideoSrc}
-                      poster={mobilePoster || undefined}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      preload="auto"
-                      className="w-full h-full object-cover object-top block"
+                      poster={mobilePoster}
+                      desktop={false}
+                      first={index === 0}
+                      alt={slide.alt || slide.name || "Hero Banner Mobile"}
                     />
                   ) : (
                     <Image
