@@ -26,7 +26,7 @@ const PRODUCT_QUERY = `
       tags
       createdAt
       publishedAt
-      collectionHandles: collections(first: 10) { edges { node { handle } } }
+      collectionHandles: collections(first: 250) { edges { node { handle } } }
       featuredImage { url }
       images(first: 100) {
         edges {
@@ -614,6 +614,7 @@ async function getProduct(handle) {
   const variantPrices = mappedVariants
     .map((v) => Number(v.price))
     .filter((p) => Number.isFinite(p) && p > 0);
+  const allCollectionHandles = product.collectionHandles?.edges?.map(e => e.node.handle) || [];
   const lowestPrice = variantPrices.length > 0 ? Math.min(...variantPrices) : (defaultVariant?.price || 0);
 
   return {
@@ -630,7 +631,10 @@ async function getProduct(handle) {
     images,
     media,
     variants: mappedVariants,
-    collectionHandles: product.collectionHandles?.edges?.map(e => e.node.handle) || [],
+    collectionHandles: allCollectionHandles.slice(0, 10),
+    // Every collection: products are often in 20 or more, and the collection story
+    // (Dashboard → Collection Story) has to find its own among them.
+    allCollectionHandles,
     productMetafields,
     category: product.category?.value || product.productType,
     complementaryProductIds: [],

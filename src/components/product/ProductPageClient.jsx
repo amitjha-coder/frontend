@@ -22,6 +22,7 @@ import ProductAccordion from "@/components/product/ProductAccordion";
 import LuxuryMarquee from "@/components/product/LuxuryMarquee";
 import ProductStory from "@/components/product/ProductStory";
 const OnTheMoveStory = dynamic(() => import("@/components/product/OnTheMoveStory"), { loading: () => <div className="h-20 bg-gray-100 animate-pulse" /> });
+const CollectionStory = dynamic(() => import("@/components/product/CollectionStory"), { loading: () => <div className="h-20 bg-gray-100 animate-pulse" /> });
 import { asStorePages, storeByHandle } from "@/lib/storeContent";
 import { handleFromStoreName, isHeadOffice } from "@/data/stores";
 import { useDashboardVariantStock, applyVariantStock, shortStoreName } from "@/hooks/useDashboardVariantStock";
@@ -490,6 +491,21 @@ function ProductPageView({
     };
     checkStyledCollections();
   }, [product.tags]);
+
+  // Video + text section of the product's collection (Dashboard → Collection Story).
+  // Loaded in the browser so an edit shows without rebuilding product pages.
+  const [collectionStory, setCollectionStory] = useState(null);
+  useEffect(() => {
+    let current = true;
+    setCollectionStory(null);
+    apiFetch('/api/collection-stories')
+      .then((data) => {
+        const story = data?.stories?.find((s) => product.allCollectionHandles?.includes(s.collectionHandle));
+        if (current && story) setCollectionStory(story);
+      })
+      .catch((err) => console.warn("Collection story unavailable:", err?.message || err)); // the usual section stays
+    return () => { current = false; };
+  }, [product.allCollectionHandles]);
 
   const [goldCoinConfig, setGoldCoinConfig] = useState({ enabled: false, threshold: 20000, message: "" });
   useEffect(() => {
@@ -4484,7 +4500,9 @@ function ProductPageView({
         </div>
       </div>
       <LuxuryMarquee prop={["bg-tertiary", "text-white", "mt-10", "text-md", "font-semibold"]} />
-      {product.tags?.includes("Sports Collection") ? (
+      {collectionStory ? (
+        <CollectionStory story={collectionStory} />
+      ) : product.tags?.includes("Sports Collection") ? (
         <Suspense fallback={<div className="h-20 bg-gray-100 animate-pulse"></div>}>
           <OnTheMoveStory tags={product.tags} />
         </Suspense>
