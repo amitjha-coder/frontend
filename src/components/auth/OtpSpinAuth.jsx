@@ -23,6 +23,7 @@ import { pushLogin, pushSignup } from "@/lib/gtm";
 import { toE164, cleanPhoneInput } from "@/lib/phone";
 import { isScratchSignupOn, trackSignupSuccess } from "@/lib/signupExperiment";
 import { getCachedScratchConfig, loadScratchConfig, resolveScratchTheme } from "@/lib/scratchCardConfig";
+import { AddEmailStep } from "@/components/auth/AddEmailStep";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 const SPIN_PRIZES = [
@@ -182,6 +183,7 @@ export function OtpSpinAuth({
   const isSchemeFlow = pathname?.startsWith("/schemes") || 
                        (typeof window !== "undefined" && localStorage.getItem("auth_redirect_path")?.startsWith("/schemes"));
 
+  const [profile, setProfile] = useState(null); // PROFILE_REQUIRED answer, for the email step
   const otpRefs = [useRef(), useRef(), useRef(), useRef()];
   const mobileRef = useRef();
   const firstNameRef = useRef();
@@ -388,6 +390,22 @@ export function OtpSpinAuth({
     }
   };
 
+  // Existing customer: straight after the OTP, or after the add-email step.
+  const finishLogin = async (data) => {
+    // 🔍 Ornaverse: Check customer (ONLY during Scheme flow)
+    let ornaUser = null;
+    if (isSchemeFlow) {
+      try {
+        const ornaData = await fetchOrnaverseCustomer(mobile);
+        ornaUser = ornaData?.Entities?.[0];
+      } catch (error) {
+        console.error("[Ornaverse] Fetch error:", error);
+      }
+    }
+    trackSuccess(false);
+    await loginSuccess(data, false, false, ornaUser);
+  };
+
   const handleVerifyOtp = async (overrideOtp) => {
     if (loading) return;
     const otpValue = typeof overrideOtp === "string" ? overrideOtp : otp.join("");
@@ -469,19 +487,11 @@ export function OtpSpinAuth({
           setIsMobileVerified(true);
           handleStepChange("register");
         }
+      } else if (data.status === "PROFILE_REQUIRED") {
+        setProfile(data);
+        handleStepChange("email");
       } else if (data.status === "LOGIN" || data.type === "success") {
-        // 🔍 Ornaverse: Check customer (ONLY during Scheme flow)
-        let ornaUser = null;
-        if (isSchemeFlow) {
-          try {
-            const ornaData = await fetchOrnaverseCustomer(mobile);
-            ornaUser = ornaData?.Entities?.[0];
-          } catch (error) {
-            console.error("[Ornaverse] Fetch error:", error);
-          }
-        }
-        trackSuccess(false);
-        await loginSuccess(data, false, false, ornaUser);
+        await finishLogin(data);
       }
     } catch (err) {
       toast.error(err.message || "Invalid OTP");
@@ -786,7 +796,7 @@ export function OtpSpinAuth({
           </div>
         </div>
       ) : (
-        (step === "login" || step === "otp" || step === "success") && (
+        (step === "login" || step === "otp" || step === "email" || step === "success") && (
           <div 
             className={`w-full h-[175px] md:h-auto bg-center bg-cover bg-no-repeat md:w-[50%] md:self-stretch`}
             style={{ 
@@ -927,6 +937,19 @@ export function OtpSpinAuth({
               )}
             </p>
           </>
+        )}
+
+        {step === "email" && (
+          <AddEmailStep
+            profile={profile}
+            mobile={mobile}
+            rewardSource="spin_wheel"
+            onDone={finishLogin}
+            titleClassName="text-center text-lg md:text-xl leading-tight font-medium text-black"
+            textClassName="mt-1.5 mb-4 text-center text-sm md:text-base leading-snug text-[#5B5B5B]"
+            inputClassName="w-full h-[45px] px-4 text-sm md:text-base border border-[#e2e2e2] rounded-sm outline-none focus:border-black bg-white placeholder-[#666]"
+            buttonClassName="mt-3 text-white h-[45px] w-full font-normal text-sm md:text-base cursor-pointer transition-opacity uppercase tracking-[0.3px] border-none bg-[#5a413f] rounded-lg disabled:opacity-50"
+          />
         )}
 
         {step === "register" && (

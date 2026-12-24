@@ -29,7 +29,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { login, setAvatar } from "@/redux/features/user/userSlice";
 import { mergeCart } from "@/redux/features/cart/cartSlice";
 import { mergeGuestWishlist } from "@/redux/features/wishlist/wishlistSlice";
-import { apiFetch, sendOtpApi, verifyOtpApi, registerCustomer } from "@/lib/api";
+import { apiFetch, sendOtpApi, verifyOtpApi, registerCustomer, completeProfileApi } from "@/lib/api";
 import { submitAppointmentLead, resolveAppointmentExperimentId } from "@/lib/bookAppointment";
 import { pushAppointmentConfirmed } from "@/lib/gtm";
 
@@ -228,6 +228,22 @@ export function useBookingFlow() {
           });
           if (created?.status === "REGISTER_SUCCESS" || created?.status === "SUCCESS") {
             establishSession(created);
+          }
+        } else if (result?.status === "PROFILE_REQUIRED") {
+          // Store account without an email: add the one typed in this form. With
+          // none, the booking still goes through, just without signing in.
+          if (payload.email) {
+            const [first, ...rest] = (payload.name || "").trim().split(/\s+/).filter(Boolean);
+            establishSession(
+              await completeProfileApi({
+                mobile: phone,
+                profileToken: result.profileToken,
+                email: payload.email,
+                firstName: first || "",
+                lastName: rest.join(" "),
+                sessionId,
+              })
+            );
           }
         } else if (result?.status === "LOGIN" || result?.status === "SUCCESS") {
           establishSession(result);
