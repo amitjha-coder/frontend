@@ -18,6 +18,7 @@ import { mergeCart, getSessionId } from "@/redux/features/cart/cartSlice";
 import { pushLogin, pushSignup } from "@/lib/gtm";
 import { toE164, cleanPhoneInput } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
+import { AddEmailStep } from "@/components/auth/AddEmailStep";
 
 const NITRO_ORG_ID = process.env.NEXT_PUBLIC_NITRO_ORG_ID;
 
@@ -72,7 +73,8 @@ export function CheckoutAuthForm({
   const router = useRouter();
   const dispatch = useDispatch();
 
-  const [step, setStep] = useState(initialStep); // login, otp, register
+  const [step, setStep] = useState(initialStep); // login, otp, email, register
+  const [profile, setProfile] = useState(null); // PROFILE_REQUIRED answer, for the email step
   const [mobile, setMobile] = useState(initialMobile);
   const [mobileError, setMobileError] = useState("");
   const [otpError, setOtpError] = useState("");
@@ -267,6 +269,9 @@ export function CheckoutAuthForm({
 
       if (data.status === "REGISTER_REQUIRED" || data.status === "REGISTER" || data.type === "register") {
         setStep("register");
+      } else if (data.status === "PROFILE_REQUIRED") {
+        setProfile({ ...data, rewardSource: activeSource });
+        setStep("email");
       } else if (data.status === "LOGIN" || data.type === "success") {
         await loginSuccess(data, false);
       }
@@ -554,6 +559,20 @@ export function CheckoutAuthForm({
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (isAtc ? "Verify" : "VERIFY")}
           </Button>
         </div>
+      )}
+
+      {step === "email" && (
+        <AddEmailStep
+          profile={profile}
+          mobile={mobile}
+          rewardSource={profile?.rewardSource}
+          onDone={(data) => loginSuccess(data, false)}
+          className="flex flex-col font-figtree"
+          titleClassName={isAtc ? "text-[16px] md:text-[15px] font-semibold text-black leading-[1.3] pr-7" : "text-[18px] md:text-[20px] lg:text-[1.4rem] font-semibold text-black leading-[1.3] pr-7"}
+          textClassName={isAtc ? "text-[12px] md:text-[11px] text-zinc-500 leading-[1.45] mt-1 mb-3" : "text-[13px] lg:text-[1rem] text-zinc-500 leading-[1.45] mt-1.5 mb-4"}
+          inputClassName={isAtc ? "w-full h-[46px] md:h-[36px] px-3.5 md:px-2.5 text-[14px] md:text-[12px] font-medium border border-zinc-200 rounded-md md:rounded-[4px] outline-none focus:border-black bg-[#F7F7F7] placeholder:text-zinc-400 placeholder:font-normal" : "w-full h-[45px] px-4 text-[14px] font-medium border border-zinc-200 rounded-[4px] outline-none focus:border-black bg-white placeholder:text-zinc-400 placeholder:font-normal"}
+          buttonClassName={`w-full bg-[#5A413F] hover:bg-[#4A312F] text-white cursor-pointer disabled:opacity-50 transition-colors font-semibold leading-none ${isAtc ? "mt-3 h-[46px] md:h-[36px] rounded-md md:rounded-[4px] text-[15px] md:text-[13px]" : "mt-4 h-[45px] rounded-[4px] uppercase tracking-wide text-[14px] lg:text-[1rem]"}`}
+        />
       )}
 
       {step === "register" && (

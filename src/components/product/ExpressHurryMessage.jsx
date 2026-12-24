@@ -1,0 +1,35 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+const minutesUntil = (closesAt) => Math.max(1, Math.ceil((closesAt - Date.now()) / 60000));
+
+const formatLeft = (minutes) => {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return [hours && `${hours} hr`, mins && `${mins} min`].filter(Boolean).join(" ");
+};
+
+/**
+ * "Hurry! Order in the next 1 hr 24 min to get it within 6 hours."
+ * The time left is the real one until today's 6-hour orders close. It ticks in here so
+ * the product page does not re-render; useExpressDelivery removes it at the cut-off.
+ */
+export default function ExpressHurryMessage({ closesAt, deliveryHours }) {
+  const [minutes, setMinutes] = useState(() => minutesUntil(closesAt));
+
+  useEffect(() => {
+    const tick = () => setMinutes(minutesUntil(closesAt));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [closesAt]);
+
+  return (
+    <>
+      <strong className="font-semibold text-[#B42318]">Hurry!</strong> {minutes < 60 ? "Only " : "Order in the next "}
+      <strong className="font-semibold whitespace-nowrap">{formatLeft(minutes)}</strong>
+      {minutes < 60 ? ` left to order and get it within ${deliveryHours} hours.` : ` to get it within ${deliveryHours} hours.`}
+    </>
+  );
+}

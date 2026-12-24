@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "react-toastify";
 import { AnimatePresence, motion, useAnimation, useReducedMotion } from "framer-motion";
+import { AddEmailStep } from "@/components/auth/AddEmailStep";
 import { sendOtpApi, verifyOtpApi, registerCustomer, rewardLookupApi, trackScratchCardView } from "@/lib/api";
 import { getSessionId } from "@/redux/features/cart/cartSlice";
 import { cleanPhoneInput } from "@/lib/phone";
@@ -434,6 +435,7 @@ export function ScratchCardAuth({
   const titleCls = "text-[16px]";
   const subCls = "text-[12px]";
 
+  const [profile, setProfile] = useState(null); // PROFILE_REQUIRED answer, for the email step
   const phoneRef = useRef(null);
   const nameRef = useRef(null);
   const otpFirstRef = useRef(null);
@@ -500,7 +502,7 @@ export function ScratchCardAuth({
   const keyboardOpen = !!vvBox && baseHeight - vvBox.height > 120;
   const hasStoredPrize = userType === "existing" && !!lookupReward && !reward?.fresh;
   const scratchEnabled = step === "verified" && !!reward;
-  const cardLocked = step === "phone" || step === "otp" || step === "details";
+  const cardLocked = step === "phone" || step === "otp" || step === "email" || step === "details";
 
   const nudgeCard = (e) => {
     e?.preventDefault?.();
@@ -603,6 +605,11 @@ export function ScratchCardAuth({
         const data = await api.verifyOtp(mobile, code, sessionId, { rewardSource: "scratch_card" });
         if (data?.status === "LOGIN" || data?.type === "success") {
           await finishExisting(data);
+          return;
+        }
+        if (data?.status === "PROFILE_REQUIRED") {
+          setProfile(data);
+          setStep("email");
           return;
         }
         if (!(data?.status === "REGISTER_REQUIRED" || data?.status === "REGISTER" || data?.type === "register")) {
@@ -1034,6 +1041,22 @@ export function ScratchCardAuth({
               ? lookupReward.status === "expired" ? copy.reactivateCta : copy.revealCta
               : copy.verifyCta}
         </PrimaryButton>
+      </motion.div>
+    );
+  } else if (step === "email") {
+    panel = (
+      <motion.div key="email" {...panelMotion}>
+        <AddEmailStep
+          profile={profile}
+          mobile={mobile}
+          rewardSource="scratch_card"
+          onDone={finishExisting}
+          titleClassName={`m-0 ${titleCls} font-semibold text-black`}
+          textClassName={`m-0 mt-0.5 mb-4 ${subCls} text-black`}
+          inputClassName={inputClass}
+          buttonClassName="mt-4 w-full h-[46px] border-none text-[14px] font-semibold cursor-pointer disabled:opacity-60"
+          buttonStyle={{ background: "var(--sc-primary)", color: "var(--sc-primary-text)", borderRadius: "var(--sc-btn-radius)" }}
+        />
       </motion.div>
     );
   } else if (step === "details") {

@@ -211,12 +211,6 @@ export default function GoldRatePage({ page }) {
 
                     <h1 className="font-abhaya text-[30px] md:text-[44px] leading-tight text-zinc-900 font-semibold">
                         {(goldMeta && goldMeta.heroTitle) || headingVariant.h1("Gold", cityNameDisplay)}
-                        {" "}
-                        {goldMeta?.heroStamp ? (
-                            <span className="block md:inline font-figtree font-normal text-[14px] md:text-[18px] text-zinc-500 whitespace-nowrap">
-                                &ndash; {goldMeta.heroStamp} IST
-                            </span>
-                        ) : null}
                     </h1>
 
                     <p className="font-figtree text-[15px] md:text-[17px] text-zinc-700 leading-relaxed mt-3 md:mt-4 max-w-3xl">

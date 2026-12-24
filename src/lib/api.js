@@ -141,9 +141,24 @@ export const verifyOtpApi = (mobile, otp, sessionId = null, extra = {}) => {
   const finalSessionId = sessionId || (typeof window !== 'undefined' ? localStorage.getItem("cart_session_id") : null);
   return apiFetch("/api/auth/verify-otp", {
     method: "POST",
-    body: JSON.stringify({ ...extra, mobile: toE164(mobile) || mobile, otp, sessionId: finalSessionId, sourcePage, conv_exp_log: getConvExpLog() }),
+    body: JSON.stringify({ ...extra, mobile: toE164(mobile) || mobile, otp, canCompleteProfile: true, sessionId: finalSessionId, sourcePage, conv_exp_log: getConvExpLog() }),
   });
 };
+
+// Finishes a login that verify-otp answered with PROFILE_REQUIRED (store account
+// without an email). Resolves to the same LOGIN response verify-otp gives.
+export const completeProfileApi = ({ sessionId, ...payload }) =>
+  apiFetch("/api/auth/complete-profile", {
+    method: "POST",
+    suppressErrorLog: true,
+    body: JSON.stringify({
+      ...payload,
+      mobile: toE164(payload.mobile) || payload.mobile,
+      sessionId: sessionId || (typeof window !== "undefined" ? localStorage.getItem("cart_session_id") : null),
+      sourcePage: typeof window !== "undefined" ? window.location.pathname : "/",
+      conv_exp_log: getConvExpLog(),
+    }),
+  });
 
 /* ================= POPUP VIEW TRACKING ================= */
 

@@ -15,13 +15,14 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Star, Play, Info, Heart, Store, ChevronRight, Share2, Check, Copy, Loader2, X, ArrowRight, MapPin, Phone, Package, Coins } from "lucide-react";
+import { Star, Play, Info, Heart, Store, ChevronRight, Share2, Check, Copy, Loader2, X, ArrowRight, MapPin, Phone, Package, Coins, Zap } from "lucide-react";
 import { BadgeCheck } from "lucide-react";
 import PriceSavingsDetails from "@/components/product/PriceSavingsDetails";
 import ProductAccordion from "@/components/product/ProductAccordion";
 import LuxuryMarquee from "@/components/product/LuxuryMarquee";
 import ProductStory from "@/components/product/ProductStory";
 const OnTheMoveStory = dynamic(() => import("@/components/product/OnTheMoveStory"), { loading: () => <div className="h-20 bg-gray-100 animate-pulse" /> });
+const CollectionStory = dynamic(() => import("@/components/product/CollectionStory"), { loading: () => <div className="h-20 bg-gray-100 animate-pulse" /> });
 import { asStorePages, storeByHandle } from "@/lib/storeContent";
 import { handleFromStoreName, isHeadOffice } from "@/data/stores";
 import { useDashboardVariantStock, applyVariantStock, shortStoreName } from "@/hooks/useDashboardVariantStock";
@@ -46,7 +47,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { calculateDistance } from "@/utils/distance";
 import { cn, formatDispatchMessage, getShippingDateValue } from "@/lib/utils";
 import { useDispatchInfo } from "@/hooks/useDispatchInfo";
+import { useExpressDelivery, formatClock } from "@/hooks/useExpressDelivery";
 import DispatchTooltip from "@/components/common/DispatchTooltip";
+import ExpressHurryMessage from "@/components/product/ExpressHurryMessage";
 import { formatSizeLabel } from "@/lib/metal";
 import {
   Drawer,
@@ -488,6 +491,21 @@ function ProductPageView({
     };
     checkStyledCollections();
   }, [product.tags]);
+
+  // Video + text section of the product's collection (Dashboard → Collection Story).
+  // Loaded in the browser so an edit shows without rebuilding product pages.
+  const [collectionStory, setCollectionStory] = useState(null);
+  useEffect(() => {
+    let current = true;
+    setCollectionStory(null);
+    apiFetch('/api/collection-stories')
+      .then((data) => {
+        const story = data?.stories?.find((s) => product.allCollectionHandles?.includes(s.collectionHandle));
+        if (current && story) setCollectionStory(story);
+      })
+      .catch((err) => console.warn("Collection story unavailable:", err?.message || err)); // the usual section stays
+    return () => { current = false; };
+  }, [product.allCollectionHandles]);
 
   const [goldCoinConfig, setGoldCoinConfig] = useState({ enabled: false, threshold: 20000, message: "" });
   useEffect(() => {
@@ -1008,6 +1026,9 @@ function ProductPageView({
 
     try {
       const data = await apiFetch(`/api/pincodes/check?pincode=${pincodeToCheck}`);
+      // A newer pincode was entered meanwhile: this answer would overwrite it, and
+      // broadcasting it would make the two checks restart each other endlessly.
+      if (checkedPincodeRef.current !== pincodeToCheck) return;
 
       // GTM tracking for pincode entry (only for manual user entry)
       if (!isAutomatic && !hasFiredPincodePromo.current) {
@@ -1042,6 +1063,7 @@ function ProductPageView({
       }
     } catch (err) {
       console.error("Pincode check error:", err);
+      if (checkedPincodeRef.current !== pincodeToCheck) return;
       setDeliveryInfo({ status: "idle", message: "" });
       // Don't show toast on initial mount load or automatic checks
       if (typeof val !== 'string' && !isAutomatic) toast.error("Error checking pincode. Please try again.");
@@ -1389,6 +1411,16 @@ function ProductPageView({
     : null;
   const otherAvailableStoreCount = nearbyAvailableStore ? Math.max(availableStoreCount - 1, 0) : availableStoreCount;
 
+  // 6-hour delivery for this pincode and this size/colour. An engraved piece needs
+  // workshop time, so adding an engraving removes the promise.
+  const expressCheck = useExpressDelivery(product, hasConfirmedPincode && deliveryInfo.status === "deliverable" ? confirmedPincode : "");
+  const expressStore = (isCentralInStock && !savedEngraving.text && expressCheck?.variants?.[String(getNumericId(activeVariantId))]?.store) || null;
+  const expressOpen = Boolean(expressStore && expressCheck.window.openNow);
+  // "after 10:30 AM tomorrow", or "after 10:30 AM on Monday" when the next day is off.
+  const expressOpensAt = expressStore
+    ? `after ${formatClock(expressCheck.window.startTime)} ${["today", "tomorrow"].includes(expressCheck.window.nextDay) ? "" : "on "}${expressCheck.window.nextDay}`
+    : "";
+
   // The store that hands over an in-hand piece (sent on the cart line as
   // "_Store Code"): the store page the shopper came from, else the nearest
   // store with stock to their pincode, else the store with the most pieces.
@@ -1397,6 +1429,8 @@ function ProductPageView({
     const byStore = activeVariant?.storeStock || {};
     const stores = dashboardStock.stores || [];
     const byCode = (code) => stores.find((s) => s.code === code) || null;
+    // The store that can keep the 6-hour promise comes first.
+    if (expressOpen && byStore[expressStore.code] > 0 && byCode(expressStore.code)) return byCode(expressStore.code);
     const urlCode = dashboardStock.store?.code;
     if (urlCode && byStore[urlCode] > 0) return byCode(urlCode);
     if (deliveryInfo.coords && nearestAvailableStore?.code) return byCode(nearestAvailableStore.code);
@@ -1406,7 +1440,9 @@ function ProductPageView({
   const defaultDispatchMessage = calculateDispatchDate();
   const deliveryMessage = deliveryInfo.status === "undeliverable"
     ? deliveryInfo.message
-    : defaultDispatchMessage;
+    : expressOpen
+      ? <ExpressHurryMessage closesAt={expressCheck.closesAt} deliveryHours={expressCheck.deliveryHours} />
+      : defaultDispatchMessage;
   const leadDays = parseInt(product?.productMetafields?.lead_time) || 12;
 
   // The in-stock / made-to-order line under the size picker. Read live (not via
@@ -1423,24 +1459,48 @@ function ProductPageView({
     if (stockLoading) {
       return <div className="h-[42px] lg:h-[50px] w-full rounded bg-gray-100 animate-pulse" aria-hidden="true" />;
     }
-    return isCentralInStock ? (
-      <div className="bg-[#ECF7F2] border border-[#189351] text-black p-2 lg:px-4 lg:py-3 flex items-center justify-between gap-2.5 rounded text-[0.85rem] lg:text-base">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-2.5 h-2.5 bg-[#189351] rounded-full shrink-0"></span>
-          <span className="font-semibold text-black" style={{ fontWeight: 500 }}>
-            {/* Stock status always shows; the estimate/countdown is
-                what the dashboard's master toggle hides. */}
-            {dispatchLine.enabled && dispatchLine.pdpHeadline ? (
-              <>
-                <strong style={{ fontWeight: 700, color: "#189351" }}>In Stock</strong> • <strong style={{ fontWeight: 600 }}>{dispatchLine.headline}</strong>
-              </>
-            ) : (
-              `${dispatchLine.label}.`
-            )}
-          </span>
+    if (expressOpen) {
+      return (
+        <div className="bg-[#ECF7F2] border border-[#189351] text-black p-2 lg:px-4 lg:py-3 flex items-center justify-between gap-2.5 rounded text-[0.85rem] lg:text-base">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-2.5 h-2.5 bg-[#189351] rounded-full shrink-0"></span>
+            <span className="text-black" style={{ fontWeight: 500 }}>
+              <strong style={{ fontWeight: 700, color: "#189351" }}>In Stock</strong> • <strong style={{ fontWeight: 600 }}>{expressCheck.deliveryHours}-Hour Delivery to {expressCheck.pincode}</strong>
+            </span>
+          </div>
+          <DispatchTooltip text={`Order before ${formatClock(expressCheck.window.endTime)} today and it reaches you within ${expressCheck.deliveryHours} hours, sent from our ${shortStoreName(getStoreDisplayName(expressStore.name))} store.`} align="right" className="shrink-0" />
         </div>
-        {dispatchLine.enabled && dispatchLine.tooltipText && (
-          <DispatchTooltip text={dispatchLine.tooltipText} align="right" className="shrink-0" />
+      );
+    }
+    return isCentralInStock ? (
+      <div className="bg-[#ECF7F2] border border-[#189351] text-black rounded overflow-hidden text-[0.85rem] lg:text-base">
+        <div className="p-2 lg:px-4 lg:py-3 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-2.5 h-2.5 bg-[#189351] rounded-full shrink-0"></span>
+            <span className="font-semibold text-black" style={{ fontWeight: 500 }}>
+              {/* Stock status always shows; the estimate/countdown is
+                  what the dashboard's master toggle hides. */}
+              {dispatchLine.enabled && dispatchLine.pdpHeadline ? (
+                <>
+                  <strong style={{ fontWeight: 700, color: "#189351" }}>In Stock</strong> • <strong style={{ fontWeight: 600 }}>{dispatchLine.headline}</strong>
+                </>
+              ) : (
+                `${dispatchLine.label}.`
+              )}
+            </span>
+          </div>
+          {dispatchLine.enabled && dispatchLine.tooltipText && (
+            <DispatchTooltip text={dispatchLine.tooltipText} align="right" className="shrink-0" />
+          )}
+        </div>
+        {/* Outside the order hours: the normal estimate stays, plus when 6-hour delivery is back. */}
+        {expressStore && (
+          <div className="flex items-start gap-1.5 lg:gap-2 border-t border-[#189351]/25 bg-white/60 px-2 py-1.5 lg:px-4 lg:py-2.5 text-xs lg:text-sm">
+            <Zap size={14} className="mt-0.5 shrink-0 fill-[#189351] text-[#189351]" aria-hidden="true" />
+            <span>
+              <strong className="font-semibold">Get it in {expressCheck.deliveryHours} hours</strong> • Order {expressOpensAt}
+            </span>
+          </div>
         )}
       </div>
     ) : (
@@ -4440,7 +4500,9 @@ function ProductPageView({
         </div>
       </div>
       <LuxuryMarquee prop={["bg-tertiary", "text-white", "mt-10", "text-md", "font-semibold"]} />
-      {product.tags?.includes("Sports Collection") ? (
+      {collectionStory ? (
+        <CollectionStory story={collectionStory} />
+      ) : product.tags?.includes("Sports Collection") ? (
         <Suspense fallback={<div className="h-20 bg-gray-100 animate-pulse"></div>}>
           <OnTheMoveStory tags={product.tags} />
         </Suspense>
