@@ -41,8 +41,9 @@ import { AddressListInline } from "@/components/checkout/shipping/AddressListInl
 import { AddressSummaryCard } from "@/components/checkout/shipping/AddressSummaryCard";
 import { BillingAddressSection } from "@/components/checkout/shipping/BillingAddressSection";
 import { StorePickupSection } from "@/components/checkout/shipping/StorePickupSection";
-import { emptyAddressForm, normalizeAddressForm, validateAddressForm } from "@/lib/checkout/address-helpers";
+import { emptyAddressForm, normalizeAddressForm, prefillAddressForm, validateAddressForm } from "@/lib/checkout/address-helpers";
 import { useCustomerAddresses } from "@/hooks/checkout/useCustomerAddresses";
+import { useNitroAddress } from "@/hooks/checkout/useNitroAddress";
 import { usePincodeLookup } from "@/hooks/checkout/usePincodeLookup";
 import { usePincodeDeliverability } from "@/hooks/checkout/usePincodeDeliverability";
 import { useBillingAddress } from "@/hooks/checkout/useBillingAddress";
@@ -188,6 +189,26 @@ export default function ShippingPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadingAddresses, addresses.length, customer, user]);
+
+  // First-time address: prefill it with the latest one Nitro has for this customer.
+  // `customer` is only set once their saved addresses really loaded.
+  const { nitroAddress, dismissNitroAddress } = useNitroAddress({
+    accessToken,
+    enabled:
+      isAuthenticated && deliveryMethod === "ship" && !loadingAddresses && Boolean(customer) && addresses.length === 0 && cartItems?.length > 0,
+  });
+
+  // Must stay below the effect above, which resets the form on the same changes.
+  useEffect(() => {
+    if (nitroAddress) setAddressForm((prev) => prefillAddressForm(prev, nitroAddress));
+  }, [nitroAddress, customer, user]);
+
+  const isNitroPrefilled = Boolean(nitroAddress) && addressForm.address1 === nitroAddress.address1;
+
+  const clearNitroAddress = () => {
+    dismissNitroAddress();
+    setAddressForm(normalizeAddressForm({}, customer || user || {}));
+  };
 
   useEffect(() => {
     const currentCustomer = customer || user;
@@ -860,6 +881,14 @@ export default function ShippingPage() {
                       {/* New customer, no saved address: no Save Address button
                           here — "Save & Proceed" below saves it (same
                           validation) and goes to payment. */}
+                      {isNitroPrefilled && (
+                        <div className="flex items-center justify-between gap-3 rounded-[4px] border border-zinc-200 bg-white px-3 py-2.5 font-figtree text-[0.8125rem] lg:text-[0.875rem] text-zinc-600">
+                          <span>We&apos;ve filled in an address linked to your number. Please check it before you continue.</span>
+                          <button type="button" onClick={clearNitroAddress} className="shrink-0 font-medium text-[#5A413F] underline cursor-pointer">
+                            Clear
+                          </button>
+                        </div>
+                      )}
                       <AddressForm
                         form={addressForm}
                         onChange={updateForm}
