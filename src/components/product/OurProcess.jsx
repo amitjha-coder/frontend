@@ -13,37 +13,37 @@ export default function OurProcess() {
     {
       title: "Ideation & Sketching",
       desc: "We shape the initial design concept.",
-      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/IdeationSketching.jpg",
+      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/our-process-ideation-sketching.png?v=1798178744",
     },
     {
       title: "3D Designing",
       desc: "Digital model is created in 3D.",
-      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/3DDesigning.jpg",
+      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/our-process-3d-designing.png?v=1798178744",
     },
     {
       title: "Modeling & Casting",
       desc: "Metal is cast into the base form.",
-      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/ModelingCasting.jpg",
+      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/our-process-modeling-casting.png?v=1798178744",
     },
     {
       title: "Filing & Polishing",
       desc: "Piece is refined and polished smooth.",
-      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/FilingPolishing.jpg",
+      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/our-process-filing-polishing.png?v=1798178744",
     },
     {
       title: "Diamond Setting",
       desc: "Stones are carefully set by hand.",
-      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/DiamondSetting.jpg",
+      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/our-process-diamond-setting.png?v=1798178744",
     },
     {
       title: "Quality Check",
       desc: "Each piece is thoroughly inspected.",
-      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/QualityCheck.jpg",
+      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/our-process-quality-check.png?v=1798178744",
     },
     {
       title: "Packaging",
       desc: "Packed securely for a premium unboxing.",
-      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Packaging.jpg",
+      img: "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/our-process-packaging.png?v=1798178744",
     },
   ];
 
