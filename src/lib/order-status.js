@@ -28,7 +28,9 @@ export function parseFlexibleDate(val) {
       if (!isNaN(d.getTime())) return d;
     }
   }
-  const d = new Date(s);
+  // Normalize "YYYY-MM-DD HH:MM:SS" (ClickPost timestamps) for iOS Safari compatibility
+  const normalized = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(:\d{2})?$/.test(s) ? s.replace(/\s+/, "T") : s;
+  const d = new Date(normalized);
   return isNaN(d.getTime()) ? null : d;
 }
 
@@ -105,6 +107,13 @@ export function isOrderCancelled(order) {
   return s === "CANCELLED" || s === "CANCELED";
 }
 
+function isDeliveredText(val) {
+  const s = String(val || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!s) return false;
+  if (/undeliver|notdeliver|deliveryfail|faileddeliver|deliveryattempt|attempteddeliver|outfordeliver|rto/.test(s)) return false;
+  return s === "delivered" || s.startsWith("delivered") || s.startsWith("shipmentdelivered") || s.includes("successfullydelivered");
+}
+
 /**
  * Computes dynamic milestone timeline dates and returns the current active stage.
  */
@@ -116,6 +125,7 @@ export function getOrderMilestoneStatus(order, clickpostData = null) {
   const fStatus = (order.fulfillmentStatus || order.fulfillment_status || "").toUpperCase();
   const rawStatus = (order.reason_status_description || order.status || "").toLowerCase();
   const normalizedStatus = rawStatus.replace(/[^a-z0-9]/g, "");
+  const normalizedOrderStatus = String(order.status || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   // ERP's original milestone text — older records had "Ready To Invoice"
   // collapsed into status "Dispatch", so it decides Invoice vs Dispatch first.
   const normalizedErpStatus = String(order.erpStatus || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -146,11 +156,37 @@ export function getOrderMilestoneStatus(order, clickpostData = null) {
     ""
   ).toLowerCase().replace(/[^a-z0-9]/g, "");
 
+  const cpBucketNum = cpBucket != null && cpBucket !== "" ? Number(cpBucket) : null;
+  const hasFulfillmentWaybill = Boolean(
+    Array.isArray(order.fulfillments) &&
+      order.fulfillments.some((f) => f.trackingNumber || (f.trackingNumbers && f.trackingNumbers.length > 0))
+  );
+  const hasCourierTracking = Boolean(
+    hasFulfillmentWaybill ||
+      order.trackingInfo?.waybill ||
+      clickpostData?.waybill ||
+      clickpostData?.tracking ||
+      order.customStatus?.clickpost_waybill ||
+      order.customStatus?.waybill ||
+      order.customStatus?.awb ||
+      cpBucketNum != null
+  );
+  const hasDeliveredFulfillment =
+    (Array.isArray(order.fulfillments) &&
+      order.fulfillments.some((f) => String(f.shipmentStatus || f.shipment_status || "").toLowerCase() === "delivered")) ||
+    isDeliveredText(order.trackingInfo?.status);
+  const hasOutForDeliveryFulfillment =
+    Array.isArray(order.fulfillments) &&
+    order.fulfillments.some((f) => String(f.shipmentStatus || f.shipment_status || "").toLowerCase() === "out_for_delivery");
+  const hasInTransitFulfillment =
+    Array.isArray(order.fulfillments) &&
+    order.fulfillments.some((f) => String(f.shipmentStatus || f.shipment_status || "").toLowerCase() === "in_transit");
+
   if (isReverse) {
-    if (cpBucket === 6 || cpDesc.includes("returned") || cpDesc.includes("closed") || cpDesc.includes("completed") || (cpDesc.includes("deliver") && !cpDesc.includes("outfor"))) {
+    if (cpBucketNum === 6 || cpDesc.includes("returned") || cpDesc.includes("closed") || cpDesc.includes("completed") || isDeliveredText(cpDesc)) {
       return "Returned";
     }
-    if (cpBucket === 3 || cpBucket === 2 || cpDesc.includes("pickedup") || cpDesc.includes("transit") || cpDesc.includes("reachedhub") || cpDesc.includes("departed")) {
+    if (cpBucketNum === 3 || cpBucketNum === 2 || cpDesc.includes("pickedup") || cpDesc.includes("transit") || cpDesc.includes("reachedhub") || cpDesc.includes("departed")) {
       return "Picked up";
     }
     if (cpDesc.includes("outforpickup") || cpDesc.includes("scheduled") || cpDesc.includes("accepted")) {
@@ -159,22 +195,29 @@ export function getOrderMilestoneStatus(order, clickpostData = null) {
     return "Pickup Requested";
   }
 
-  if (fStatus === "FULFILLED" || fStatus === "DELIVERED" || normalizedStatus.includes("deliver")) {
-    return "Delivered";
-  }
-
-  if (cpBucket === 6 || (cpDesc.includes("deliver") && !cpDesc.includes("outfordelivery"))) {
+  // From Dispatch onwards, courier orders track In Transit / Out For Delivery / Delivered via ClickPost
+  // (or explicit Shopify shipment_status = delivered). Plain Shopify "FULFILLED" only means Delivered
+  // for non-courier orders (e.g. in-store / POS pickup with no waybill or ClickPost tracking).
+  if (
+    fStatus === "DELIVERED" ||
+    (fStatus === "FULFILLED" && !hasCourierTracking) ||
+    hasDeliveredFulfillment ||
+    cpBucketNum === 6 ||
+    isDeliveredText(cpDesc) ||
+    isDeliveredText(normalizedOrderStatus) ||
+    isDeliveredText(normalizedStatus)
+  ) {
     return "Delivered";
   }
 
   // Actual delivery / transit / dispatch milestones take precedence over calendar estimates
-  if (cpBucket === 4 || cpDesc.includes("outfordelivery") || normalizedStatus.includes("outfordelivery")) {
+  if (cpBucketNum === 4 || cpDesc.includes("outfordelivery") || hasOutForDeliveryFulfillment || normalizedOrderStatus.includes("outfordelivery") || normalizedStatus.includes("outfordelivery")) {
     return "Out For Delivery";
   }
-  if (cpBucket === 3 || cpDesc.includes("intransit") || cpDesc.includes("transit") || cpDesc.includes("reachedhub") || cpDesc.includes("departed") || normalizedStatus.includes("transit")) {
+  if (cpBucketNum === 3 || cpDesc.includes("intransit") || cpDesc.includes("transit") || cpDesc.includes("reachedhub") || cpDesc.includes("departed") || hasInTransitFulfillment || normalizedOrderStatus.includes("transit") || normalizedStatus.includes("transit")) {
     return "In Transit";
   }
-  if (cpBucket === 2 || cpDesc.includes("pickedup") || cpDesc.includes("dispatched") || statusSaysDispatch || fStatus === "SHIPPED") {
+  if (cpBucketNum === 2 || cpDesc.includes("pickedup") || cpDesc.includes("dispatched") || statusSaysDispatch || fStatus === "SHIPPED" || fStatus === "FULFILLED" || hasFulfillmentWaybill) {
     return "Dispatch";
   }
   if (statusSaysInvoice) {
