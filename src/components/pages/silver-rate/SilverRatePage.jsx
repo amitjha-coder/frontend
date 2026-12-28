@@ -286,7 +286,7 @@ export default function SilverRatePage({ page }) {
 
             {/* Calculator Section — prefer server-fetched history rate over the
                 client-fetched widget rate so the calculator is correct on first paint */}
-            <SilverCalculator cityName={cityNameDisplay} stateName={stateName} isStatePage={!!page?.isStatePage} baseRate={heroR999 || todayRateNum} />
+            <SilverCalculator cityName={cityNameDisplay} stateName={stateName} isStatePage={!!page?.isStatePage} history={heroHistory} />
 
             {/* Jump links, directly under the calculator. Ids are city-independent,
                 so #silver-todays-rate is the same fragment on every city page. */}

@@ -212,7 +212,7 @@ export default function Footer() {
                     <li><Link prefetch={false} href="/pages/featured-in">Featured In</Link></li>
                     <li><Link prefetch={false} href="/pages/sitemap">Sitemap</Link></li>
                     <li><Link prefetch={false} href="/pages/craftmanship">Craftsmanship</Link></li>
-                    <li><Link prefetch={false} href="/pages/mordern-slavery-policy">Modern Slavery Policy</Link></li>
+                    <li><Link prefetch={false} href="/pages/modern-slavery-policy">Modern Slavery Policy</Link></li>
                     <li><Link prefetch={false} href="/pages/supplier-code-of-conduct">Supplier Code of Conduct</Link></li>
                     <li><Link prefetch={false} href="/pages/accessibility-statement">Accessibility Statement</Link></li>
                   </ul>
@@ -233,7 +233,7 @@ export default function Footer() {
                     <li><Link prefetch={false} href="/pages/cancel-refund">Cancel & Refund</Link></li>
                     <li><Link prefetch={false} href="/pages/lifetime-exchange-buyback-policy">Lifetime Exchange & Buyback</Link></li>
                     <li><Link prefetch={false} href="/pages/old-gold-exchange">Old Gold Exchange</Link></li>
-                    <li><Link prefetch={false} href="/pages/shipping-policy-1">Shipping Policy</Link></li>
+                    <li><Link prefetch={false} href="/pages/shipping-policy">Shipping Policy</Link></li>
                     <li><Link prefetch={false} href="/pages/privacy-policy">Privacy Policy</Link></li>
                     <li><Link prefetch={false} href="/pages/offers">Offers</Link></li>
                     <li><Link prefetch={false} href="/pages/exclusive-promotions-page">Offers T&C</Link></li>
@@ -249,7 +249,7 @@ export default function Footer() {
                 </AccordionTrigger>
                 <AccordionContent className="pb-6">
                   <ul className="grid grid-cols-2 gap-y-3 gap-x-4 font-figtree text-[13px]">
-                    <li><Link prefetch={false} href="/pages/careers">Careers</Link></li>
+                    <li><Link prefetch={false} href="/pages/career-opportunities">Careers</Link></li>
                     <li><Link prefetch={false} href="/pages/franchise-page">Franchise</Link></li>
                     <li><Link prefetch={false} href="/pages/customized-jewelry">Bespoke</Link></li>
                     <li><Link prefetch={false} href="/pages/store-packaging">Packaging</Link></li>
@@ -376,7 +376,7 @@ export default function Footer() {
                 <li><Link prefetch={false} href="/pages/featured-in">Featured In</Link></li>
                 <li><Link prefetch={false} href="/pages/sitemap">Sitemap</Link></li>
                 <li><Link prefetch={false} href="/pages/craftmanship">Craftsmanship</Link></li>
-                <li><Link prefetch={false} href="/pages/mordern-slavery-policy">Modern Slavery Policy</Link></li>
+                <li><Link prefetch={false} href="/pages/modern-slavery-policy">Modern Slavery Policy</Link></li>
                 <li><Link prefetch={false} href="/pages/supplier-code-of-conduct">Supplier Code of Conduct</Link></li>
                 <li><Link prefetch={false} href="/pages/accessibility-statement">Accessibility Statement</Link></li>
               </ul>
@@ -393,7 +393,7 @@ export default function Footer() {
                 <li><Link prefetch={false} href="/pages/cancel-refund">Cancel & Refund</Link></li>
                 <li><Link prefetch={false} href="/pages/lifetime-exchange-buyback-policy">Lifetime Exchange & Buyback</Link></li>
                 <li><Link prefetch={false} href="/pages/old-gold-exchange">Old Gold Exchange</Link></li>
-                <li><Link prefetch={false} href="/pages/shipping-policy-1">Shipping Policy</Link></li>
+                <li><Link prefetch={false} href="/pages/shipping-policy">Shipping Policy</Link></li>
                 <li><Link prefetch={false} href="/pages/privacy-policy">Privacy Policy</Link></li>
                 <li><Link prefetch={false} href="/pages/exclusive-promotions-page">Offers T&C</Link></li>
                 <li><Link prefetch={false} href="/pages/terms-condition">Terms & Conditions</Link></li>
@@ -444,7 +444,7 @@ export default function Footer() {
                   Experience Lucira
                 </h5>
                 <ul className="space-y-2.5 text-sm text-white font-figtree">
-                  <li><Link prefetch={false} href="/pages/careers">Careers</Link></li>
+                  <li><Link prefetch={false} href="/pages/career-opportunities">Careers</Link></li>
                   <li><Link prefetch={false} href="/pages/franchise-page">Franchise</Link></li>
                   <li><Link prefetch={false} href="/pages/customized-jewelry">Bespoke</Link></li>
                   <li><Link prefetch={false} href="/pages/store-packaging">Packaging</Link></li>

@@ -286,7 +286,7 @@ export default function PlatinumRatePage({ page }) {
 
             {/* Calculator Section — prefer server-fetched history rate over the
                 client-fetched widget rate so the calculator is correct on first paint */}
-            <PlatinumCalculator cityName={cityNameDisplay} stateName={stateName} isStatePage={!!page?.isStatePage} baseRate={heroR950 || todayRateNum} />
+            <PlatinumCalculator cityName={cityNameDisplay} stateName={stateName} isStatePage={!!page?.isStatePage} history={heroHistory} />
 
             {/* Jump links, directly under the calculator. Ids are city-independent,
                 so #platinum-purity is the same fragment on every city page. */}

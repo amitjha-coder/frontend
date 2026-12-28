@@ -382,6 +382,12 @@ export const BRACELET_DESKTOP_ORDER = [
 ];
 
 export const MENU_EXTRAS = {
+  'engagement & bridal': {
+    style: [
+      { label: 'Hidden Halo Rings', href: '/collections/hidden-halo-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Hidden_halo_ring_icon_8e1f236b-4d66-44da-a4d3-5ac162186b9c.png?v=1798448555' },
+    ],
+    gridCols: 2,
+  },
   // 15 Oct 2026 sheet:
   //   Engagement | Solitaire | Infinity Ring
   //   Eternity   | Stackable | Heart Ring
@@ -401,7 +407,6 @@ export const MENU_EXTRAS = {
       { label: 'Vintage Rings', href: '/collections/vintage-gold-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Vintage_ring_icon_4a07d180-91ae-4f45-99fb-96d5fa64b62a.png?v=1798448405' },
       { label: 'Twisted Rings', href: '/collections/twisted-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Twisted_ring_icon_034311e8-1e87-4ba4-97ea-551144b7c2a7.png?v=1798448404' },
       { label: 'Statement Ring', href: '/collections/statement-gold-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Statement_ring_icon_8655bcab-599c-41f3-991f-15a37dcedb32.png?v=1798448405' },
-      { label: 'Hidden Halo Rings', href: '/collections/hidden-halo-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Hidden_halo_ring_icon_8e1f236b-4d66-44da-a4d3-5ac162186b9c.png?v=1798448555' },
     ],
     styleOrder: [
       'engagement', 'solitaire', 'infinity ring',
@@ -410,7 +415,6 @@ export const MENU_EXTRAS = {
       "men's rings", 'gold rings', 'evil eye ring',
       'chunky rings', 'vanki', 'promise ring',
       'vintage rings', 'twisted rings', 'statement ring',
-      'hidden halo rings',
     ],
     material: [{ label: 'Pearl', href: '/collections/pearl-rings', menuIcon: PEARL_ICON }],
     dropCards: true,
@@ -498,7 +502,7 @@ export function withMenuExtras(menus) {
       const title = norm(col.title);
       if (title.includes('style') && extras.style) {
         const items = sortByOrder(appendMissing(col.items, extras.style), extras.styleOrder || []);
-        return { ...col, items, gridCols: col.gridCols || 3 };
+        return { ...col, items, gridCols: extras.gridCols ?? col.gridCols ?? 3 };
       }
       if (title.includes('category') && extras.category) {
         return { ...col, items: appendMissing(col.items, extras.category) };

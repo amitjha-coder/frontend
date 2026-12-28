@@ -60,15 +60,41 @@ const UT_SLUGS = new Set([
   'puducherry',
 ]);
 
-const defaultRates = {
-  gold_price_24k: 155169,
-  gold_price_22k: 142756,
-  platinum_price: 7485,
-  silver_price_10g: 3051,
-  silver_price_1kg: 305001,
+const toRate = (v) => {
+  const n = Math.round(Number(v));
+  return n > 0 ? n : null;
 };
 
-export default function SophisticatedMetalCalculator({ initialMetal = "gold", initialCity = "mumbai", initialState = "", isStatePage = false }) {
+// Whole-rupee per-gram rates for every metal. The page's own server-fetched
+// *_rate_history entries win, so the calculator matches the rate tables on the
+// same page and is already correct in the server-rendered HTML. /api/local-rates
+// fills in whatever the history lacks. Its legacy silver_price_10g,
+// silver_price_1kg and platinum_price keys are not used: they carry different
+// numbers from the history. A rate nobody supplied stays null — never a guess.
+function resolveRates(metal, history, live) {
+  const entries = Array.isArray(history) ? history : [];
+  const cur = entries.find((e) => e.cur === "true") || entries[0] || null;
+  const yest = entries.find((e) => e !== cur) || null;
+  const today = (m, key, liveKey) =>
+    (metal === m && toRate(cur?.[key])) || toRate(live?.[liveKey]);
+  // Take yesterday from the history only when today came from it too, so a
+  // change is never worked out across two different sources.
+  const yesterday = (key, liveKey) =>
+    metal === "gold" && toRate(cur?.[key]) ? toRate(yest?.[key]) : toRate(live?.[liveKey]);
+
+  return {
+    gold24: today("gold", "r24", "gold_price_24k"),
+    gold22: today("gold", "r22", "gold_price_22k"),
+    gold18: today("gold", "r18", "gold_price_18k"),
+    gold24Yesterday: yesterday("r24", "gold_price_24k_yesterday"),
+    gold22Yesterday: yesterday("r22", "gold_price_22k_yesterday"),
+    gold18Yesterday: yesterday("r18", "gold_price_18k_yesterday"),
+    silver999: today("silver", "r999", "silver_price_999"),
+    platinum950: today("platinum", "r950", "platinum_price_950"),
+  };
+}
+
+export default function SophisticatedMetalCalculator({ initialMetal = "gold", initialCity = "mumbai", initialState = "", isStatePage = false, history }) {
   const [activeMetal, setActiveMetal] = useState(initialMetal); // 'gold' | 'silver' | 'platinum'
   const [calcMode, setCalcMode] = useState("weight"); // 'weight' | 'amount'
   const [rates, setRates] = useState(null);
@@ -193,80 +219,43 @@ export default function SophisticatedMetalCalculator({ initialMetal = "gold", in
     return match ? match.name : currentCitySlug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   }, [currentCitySlug, allCitiesList]);
 
+  const metalRates = useMemo(
+    () => resolveRates(initialMetal, history, rates),
+    [initialMetal, history, rates]
+  );
+
   // Active Rate per gram calculation
   const ratePerGram = useMemo(() => {
-    const activeRates = rates || defaultRates;
     if (activeMetal === "gold") {
-      // gold_price_* values are per gram (from gold_rate_history)
-      if (goldPurity === 24) return Number(activeRates.gold_price_24k);
-      if (goldPurity === 22) return Number(activeRates.gold_price_22k);
-      if (goldPurity === 18) {
-        return activeRates.gold_price_18k
-          ? Number(activeRates.gold_price_18k)
-          : Number(activeRates.gold_price_24k) * 18 / 24;
-      }
-    } else if (activeMetal === "silver") {
-      return Number(activeRates.silver_price_10g) / 10;
-    } else if (activeMetal === "platinum") {
-      return Number(activeRates.platinum_price);
+      return { 24: metalRates.gold24, 22: metalRates.gold22, 18: metalRates.gold18 }[goldPurity] || 0;
     }
+    if (activeMetal === "silver") return metalRates.silver999 || 0;
+    if (activeMetal === "platinum") return metalRates.platinum950 || 0;
     return 0;
-  }, [rates, activeMetal, goldPurity]);
+  }, [metalRates, activeMetal, goldPurity]);
 
-  // Metal Prices for cards
+  // Metal Prices for cards. `change` is left out when yesterday is unknown.
   const metalRatesList = useMemo(() => {
-    const activeRates = rates || defaultRates;
-    const yesterday24 = Number(activeRates.gold_price_24k_yesterday) || (Number(activeRates.gold_price_24k) - 220);
-    const yesterday22 = Number(activeRates.gold_price_22k_yesterday) || (Number(activeRates.gold_price_22k) - 200);
-
-    const diff24 = Math.round(Number(activeRates.gold_price_24k) - yesterday24);
-    const diff22 = Math.round(Number(activeRates.gold_price_22k) - yesterday22);
-    const diff18 = Math.round(diff24 * 18 / 24);
+    const r = metalRates;
+    const change = (today, yesterday) => (today && yesterday ? today - yesterday : undefined);
+    const times = (rate, grams) => (rate ? rate * grams : null);
 
     return {
       gold: [
-        {
-          label: "24K Gold /g",
-          price: Math.round(Number(activeRates.gold_price_24k)),
-          change: diff24,
-        },
-        {
-          label: "22K Gold /g",
-          price: Math.round(Number(activeRates.gold_price_22k)),
-          change: diff22,
-        },
-        {
-          label: "18K Gold /g",
-          price: Math.round(
-            activeRates.gold_price_18k
-              ? Number(activeRates.gold_price_18k)
-              : Number(activeRates.gold_price_24k) * 18 / 24
-          ),
-          change: diff18,
-        },
+        { label: "24K Gold /g", price: r.gold24, change: change(r.gold24, r.gold24Yesterday) },
+        { label: "22K Gold /g", price: r.gold22, change: change(r.gold22, r.gold22Yesterday) },
+        { label: "18K Gold /g", price: r.gold18, change: change(r.gold18, r.gold18Yesterday) },
       ],
       silver: [
-        {
-          label: "Silver /g",
-          price: Math.round(Number(activeRates.silver_price_10g) / 10),
-        },
-        {
-          label: "Silver /kg",
-          price: Math.round(Number(activeRates.silver_price_1kg)),
-        }
+        { label: "Silver /g", price: r.silver999 },
+        { label: "Silver /kg", price: times(r.silver999, 1000) },
       ],
       platinum: [
-        {
-          label: "Platinum /g",
-          price: Math.round(Number(activeRates.platinum_price)),
-        },
-        {
-          label: "Platinum /10g",
-          price: Math.round(Number(activeRates.platinum_price) * 10),
-        }
-      ]
+        { label: "Platinum /g", price: r.platinum950 },
+        { label: "Platinum /10g", price: times(r.platinum950, 10) },
+      ],
     };
-  }, [rates]);
+  }, [metalRates]);
 
   // Navigate when active metal or city changes. On a state page no city is
   // selected: every metal stays on the state page itself (state pages exist
@@ -445,7 +434,7 @@ export default function SophisticatedMetalCalculator({ initialMetal = "gold", in
                     {card.label}
                   </p>
                   <p className="text-zinc-900 text-2xl md:text-3xl font-extrabold tracking-tight">
-                    ₹{card.price.toLocaleString("en-IN")}
+                    {card.price ? `₹${card.price.toLocaleString("en-IN")}` : "—"}
                   </p>
                 </div>
                 {card.change !== undefined && (

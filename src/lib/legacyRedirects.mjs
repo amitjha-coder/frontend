@@ -72,6 +72,11 @@ export const LEGACY_REDIRECTS = [
   // Not from the sheet: Shopify's loyalty template page duplicates the native
   // rewards page (its body is theme-only, so the headless copy rendered unstyled).
   ['/pages/loyalty-1', '/pages/rewards'],
+  // Duplicate company / policy pages -> the one URL kept for each.
+  ['/pages/careers', '/pages/career-opportunities'],
+  ['/pages/shipping-policy-1', '/pages/shipping-policy'],
+  ['/pages/mordern-slavery-policy', '/pages/modern-slavery-policy'],
+  ['/pages/lucira-jewellers-modern-slavery-and-human-trafficking-policy', '/pages/modern-slavery-policy'],
 ];
 
 const handlesUnder = (prefix) =>
