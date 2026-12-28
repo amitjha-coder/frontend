@@ -376,6 +376,22 @@ export default function OrderDetailsPage() {
     "Delivered"
   ];
 
+  const isDeliveredText = (val) => {
+    const s = String(val || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!s) return false;
+    if (/undeliver|notdeliver|deliveryfail|faileddeliver|deliveryattempt|attempteddeliver|outfordeliver|rto/.test(s)) return false;
+    return s === "delivered" || s.startsWith("delivered") || s.startsWith("shipmentdelivered") || s.includes("successfullydelivered");
+  };
+
+  const parseScanDate = (val) => {
+    if (!val) return null;
+    if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
+    const s = String(val).trim();
+    const normalized = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(:\d{2})?$/.test(s) ? s.replace(/\s+/, "T") : s;
+    const d = new Date(normalized);
+    return isNaN(d.getTime()) ? null : d;
+  };
+
   // Extract real courier milestone dates from ClickPost scans (for Dispatch, In Transit, Out For Delivery, Delivered)
   const clickpostScanDates = (() => {
     const dates = {
@@ -389,17 +405,17 @@ export default function OrderDetailsPage() {
     for (const scan of scans) {
       const bucket = scan.clickpost_status_bucket;
       const desc = (scan.clickpost_status_description || scan.status || scan.remark || "").toLowerCase().replace(/[^a-z0-9]/g, '');
-      const t = scan.timestamp ? new Date(scan.timestamp) : null;
-      if (!t || isNaN(t.getTime())) continue;
+      const t = parseScanDate(scan.timestamp);
+      if (!t) continue;
 
-      if (bucket === 6 || (desc.includes('deliver') && !desc.includes('outfordelivery'))) {
+      if (Number(bucket) === 6 || isDeliveredText(desc)) {
         if (!dates[8] || t > dates[8]) dates[8] = t;
-      } else if (bucket === 4 || desc.includes('outfordelivery') || desc.includes('outfordeliver')) {
+      } else if (Number(bucket) === 4 || desc.includes('outfordelivery') || desc.includes('outfordeliver')) {
         if (!dates[7] || t > dates[7]) dates[7] = t;
-      } else if (bucket === 3 || desc.includes('intransit') || desc.includes('transit') || desc.includes('reachedhub') || desc.includes('departed')) {
+      } else if (Number(bucket) === 3 || desc.includes('intransit') || desc.includes('transit') || desc.includes('reachedhub') || desc.includes('departed')) {
         if (!dates[6] || t > dates[6]) dates[6] = t;
       } else if (
-        bucket === 2 || 
+        Number(bucket) === 2 || 
         desc.includes('pickedup') || 
         desc.includes('dispatched') || 
         desc.includes('pickupdone') || 
@@ -412,17 +428,17 @@ export default function OrderDetailsPage() {
 
     const latest = clickpostData?.tracking?.latest_status;
     if (latest?.timestamp) {
-      const lt = new Date(latest.timestamp);
-      if (!isNaN(lt.getTime())) {
+      const lt = parseScanDate(latest.timestamp);
+      if (lt) {
         const b = latest.clickpost_status_bucket;
         const d = (latest.clickpost_status_description || latest.status || "").toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (b === 6 || (d.includes('deliver') && !d.includes('outfordelivery'))) {
+        if (Number(b) === 6 || isDeliveredText(d)) {
           if (!dates[8]) dates[8] = lt;
-        } else if (b === 4 || d.includes('outfordelivery')) {
+        } else if (Number(b) === 4 || d.includes('outfordelivery')) {
           if (!dates[7]) dates[7] = lt;
-        } else if (b === 3 || d.includes('intransit') || d.includes('transit')) {
+        } else if (Number(b) === 3 || d.includes('intransit') || d.includes('transit')) {
           if (!dates[6]) dates[6] = lt;
-        } else if (b === 2 || d.includes('pickedup') || d.includes('dispatched') || d.includes('pickupdone')) {
+        } else if (Number(b) === 2 || d.includes('pickedup') || d.includes('dispatched') || d.includes('pickupdone')) {
           if (!dates[5]) dates[5] = lt;
         }
       }
@@ -430,8 +446,8 @@ export default function OrderDetailsPage() {
 
     const additional = clickpostData?.tracking?.additional;
     if (!dates[5] && additional?.pickup_date) {
-      const pt = new Date(additional.pickup_date);
-      if (!isNaN(pt.getTime())) dates[5] = pt;
+      const pt = parseScanDate(additional.pickup_date);
+      if (pt) dates[5] = pt;
     }
 
     return dates;
@@ -440,6 +456,7 @@ export default function OrderDetailsPage() {
   // Extract status strings for stage calculation
   const rawStatus = (order.reason_status_description || order.status || "").toLowerCase();
   const normalizedStatus = rawStatus.replace(/[^a-z0-9]/g, '');
+  const normalizedOrderStatus = String(order.status || "").toLowerCase().replace(/[^a-z0-9]/g, '');
   // ERP's original milestone text (e.g. "Ready To Invoice") — older records
   // had it collapsed into status "Dispatch", so check it separately.
   const normalizedErpStatus = String(order.erpStatus || "").toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -654,10 +671,58 @@ export default function OrderDetailsPage() {
   // Courier hasn't moved yet (cpBucket <= 1). Crafting milestones apply.
   const isBeforeDispatchDate = Boolean(targetDispatchDate && nowTime < stageDates[6]?.getTime());
 
-  // ClickPost live tracking & ERP status checks:
-  const isDelivered = status === 'DELIVERED' || cpBucket === 6 || (cpDesc.includes('deliver') && !cpDesc.includes('outfordelivery')) || (normalizedStatus.includes('deliver') && !normalizedStatus.includes('outfordelivery'));
-  const isOutForDelivery = cpBucket === 4 || cpDesc.includes('outfordelivery') || normalizedStatus.includes('outfordelivery');
-  const isInTransit = cpBucket === 3 || cpDesc.includes('intransit') || cpDesc.includes('transit') || cpDesc.includes('reachedhub') || cpDesc.includes('departed') || (!isBeforeDispatchDate && (normalizedStatus.includes('transit') || status === 'IN_TRANSIT'));
+  const cpBucketNum = cpBucket != null && cpBucket !== "" ? Number(cpBucket) : null;
+  const hasFulfillmentWaybill = Boolean(
+    Array.isArray(order.fulfillments) &&
+      order.fulfillments.some((f) => f.trackingNumber || (f.trackingNumbers && f.trackingNumbers.length > 0))
+  );
+  const hasCourierTracking = Boolean(
+    hasFulfillmentWaybill ||
+      order.trackingInfo?.waybill ||
+      clickpostData?.waybill ||
+      clickpostData?.tracking ||
+      order.customStatus?.clickpost_waybill ||
+      order.customStatus?.waybill ||
+      order.customStatus?.awb ||
+      cpBucketNum != null
+  );
+  const hasDeliveredFulfillment =
+    (Array.isArray(order.fulfillments) &&
+      order.fulfillments.some((f) => String(f.shipmentStatus || f.shipment_status || "").toLowerCase() === "delivered")) ||
+    isDeliveredText(order.trackingInfo?.status);
+  const hasOutForDeliveryFulfillment =
+    Array.isArray(order.fulfillments) &&
+    order.fulfillments.some((f) => String(f.shipmentStatus || f.shipment_status || "").toLowerCase() === "out_for_delivery");
+  const hasInTransitFulfillment =
+    Array.isArray(order.fulfillments) &&
+    order.fulfillments.some((f) => String(f.shipmentStatus || f.shipment_status || "").toLowerCase() === "in_transit");
+
+  // ClickPost live tracking & Shopify delivery checks:
+  // From Dispatch onwards, courier orders track In Transit / Out For Delivery / Delivered via ClickPost
+  // (or explicit Shopify shipment_status = delivered). Plain Shopify "FULFILLED" only means Delivered
+  // for non-courier orders (e.g. in-store / POS pickup with no waybill or ClickPost tracking).
+  const isDelivered =
+    status === 'DELIVERED' ||
+    (status === 'FULFILLED' && !hasCourierTracking) ||
+    hasDeliveredFulfillment ||
+    cpBucketNum === 6 ||
+    isDeliveredText(cpDesc) ||
+    isDeliveredText(normalizedOrderStatus) ||
+    isDeliveredText(normalizedStatus);
+  const isOutForDelivery =
+    cpBucketNum === 4 ||
+    cpDesc.includes('outfordelivery') ||
+    hasOutForDeliveryFulfillment ||
+    normalizedOrderStatus.includes('outfordelivery') ||
+    normalizedStatus.includes('outfordelivery');
+  const isInTransit =
+    cpBucketNum === 3 ||
+    cpDesc.includes('intransit') ||
+    cpDesc.includes('transit') ||
+    cpDesc.includes('reachedhub') ||
+    cpDesc.includes('departed') ||
+    hasInTransitFulfillment ||
+    (!isBeforeDispatchDate && (normalizedOrderStatus.includes('transit') || normalizedStatus.includes('transit') || status === 'IN_TRANSIT'));
   // A real "Ready To Invoice" ERP text overrides the legacy collapsed "Dispatch" status.
   const erpSaysInvoiceOnly = isInvoiceStatusText(normalizedErpStatus);
   const isInvoiced = hasInvoice || erpSaysInvoiceOnly || isInvoiceStatusText(normalizedStatus);
@@ -668,7 +733,7 @@ export default function OrderDetailsPage() {
     ? new Date(dispatchDate.getFullYear(), dispatchDate.getMonth(), dispatchDate.getDate()).getTime()
     : null;
   const invoicedAndDispatchDue = isInvoiced && dispatchDayStart !== null && nowTime >= dispatchDayStart;
-  const isDispatched = cpBucket === 2 || cpDesc.includes('pickedup') || cpDesc.includes('dispatched') || hasCourierPickup || isFulfilled || (!erpSaysInvoiceOnly && isShipStatusText(normalizedStatus)) || isShipStatusText(normalizedErpStatus) || invoicedAndDispatchDue;
+  const isDispatched = cpBucketNum === 2 || cpDesc.includes('pickedup') || cpDesc.includes('dispatched') || hasCourierPickup || hasFulfillmentWaybill || isFulfilled || (!erpSaysInvoiceOnly && isShipStatusText(normalizedStatus)) || isShipStatusText(normalizedErpStatus) || invoicedAndDispatchDue;
 
   if (isCancelled) {
     currentStageIndex = 0;
@@ -765,7 +830,7 @@ export default function OrderDetailsPage() {
     ["completed", "pre_closed", "dispatched", "delivered"].includes(dgrpStatus) ||
     String(order.financialStatus || "").toLowerCase() === "paid" ||
     isDelivered ||
-    isOrderFulfilled;
+    (isOrderFulfilled && !hasCourierTracking);
   const isDgrpPaymentPending = isDgrpOrder && !isCancelled && !isDgrpPaymentComplete;
 
   // ── Customer-facing summary (first fold) ──
@@ -843,7 +908,7 @@ export default function OrderDetailsPage() {
     .filter((v, i, a) => a.indexOf(v) === i)
     .join(", ");
 
-  const canRequestReturn = !isDgrpOrder && !isCancelled && !isReverse && (isOrderFulfilled || isDelivered) &&
+  const canRequestReturn = !isDgrpOrder && !isCancelled && !isReverse && (isDelivered || (isOrderFulfilled && !hasCourierTracking)) &&
     (!order.returnDeadline || new Date(order.returnDeadline) >= new Date());
   const activeStageDates = isReverse ? reverseStageDates : stageDates;
   const isReverseDelivered = isReverse && activeCurrentIndex >= 4;
@@ -1025,37 +1090,69 @@ export default function OrderDetailsPage() {
 
             {(isReverse || showFullJourney) && (
               <div className={!isReverse ? "mt-5 pt-4 border-t border-zinc-100" : ""}>
-                <ol className="space-y-2.5">
+                <ol>
                   {displayStages.map((stage, index) => {
                     const isCompleted = index <= activeCurrentIndex;
                     const isCurrent = index === activeCurrentIndex;
+                    const isLast = index === displayStages.length - 1;
+                    const isLineCompleted = index < activeCurrentIndex;
                     const stageDate = activeStageDates[index]
-                      ? activeStageDates[index].toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+                      ? activeStageDates[index].toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
                       : !isReverse && isCurrent && order.documentDate
-                        ? new Date(order.documentDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+                        ? new Date(order.documentDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
                         : "";
 
                     return (
-                      <li key={stage} className="flex items-center justify-between gap-4 text-[13px]">
-                        <div className="flex items-center gap-2.5 min-w-0">
+                      <li key={stage} className="flex items-stretch">
+                        {/* Centered circle + vertical progress line (matches mobile app) */}
+                        <div className="flex flex-col items-center w-5 shrink-0">
                           <span
-                            className={`size-2 rounded-full shrink-0 ${
+                            className={`size-5 rounded-full flex items-center justify-center shrink-0 z-10 ${
                               isCompleted
                                 ? isReverse
                                   ? "bg-amber-600"
                                   : "bg-emerald-600"
                                 : "bg-zinc-200"
                             }`}
-                          />
-                          <span className={isCurrent ? "font-semibold text-zinc-900" : isCompleted ? "text-zinc-700" : "text-zinc-400"}>
-                            {stage}
+                          >
+                            {isCompleted && <Check size={12} strokeWidth={2.75} className="text-white" />}
                           </span>
+                          {!isLast && (
+                            <span
+                              aria-hidden="true"
+                              className={`w-[2px] flex-1 min-h-4 ${
+                                isLineCompleted
+                                  ? isReverse
+                                    ? "bg-amber-600"
+                                    : "bg-emerald-600"
+                                  : "bg-zinc-200"
+                              }`}
+                            />
+                          )}
                         </div>
-                        {stageDate && (
-                          <span className={`text-xs tabular-nums shrink-0 ${isCurrent ? "text-zinc-700 font-medium" : "text-zinc-400"}`}>
-                            {stageDate}
-                          </span>
-                        )}
+
+                        {/* Stage label, date, and current stage caption */}
+                        <div className={`flex-1 min-w-0 ml-3.5 ${!isLast ? "pb-4" : ""}`}>
+                          <div className="flex items-center justify-between gap-4 min-h-5 text-[13px]">
+                            <span className={isCurrent ? "font-semibold text-zinc-900" : isCompleted ? "font-medium text-zinc-800" : "text-zinc-400"}>
+                              {stage}
+                            </span>
+                            {isCompleted && stageDate && (
+                              <span className={`text-xs tabular-nums shrink-0 ${isCurrent ? "text-zinc-700 font-medium" : "text-zinc-400"}`}>
+                                {stageDate}
+                              </span>
+                            )}
+                          </div>
+                          {isCurrent && (
+                            <p className="text-xs text-zinc-500 mt-0.5">
+                              {isDelivered && !isReverse
+                                ? "Order has been delivered."
+                                : isReverse && activeCurrentIndex >= displayStages.length - 1
+                                  ? "Return has been completed."
+                                  : "Your order is currently in this stage."}
+                            </p>
+                          )}
+                        </div>
                       </li>
                     );
                   })}
