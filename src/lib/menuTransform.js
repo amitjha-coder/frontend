@@ -288,6 +288,7 @@ export const NECKLACE_STYLE_ORDER = [
   'pendant necklaces', 'butterfly pendants',
   'tennis necklaces', 'evil eye pendants',
   'gold necklaces', 'kids pendants',
+  'mangalsutra necklaces',
 ];
 
 // Same shape icons the Rings / Earrings tabs use (the shared Shop By Shape
@@ -397,6 +398,10 @@ export const MENU_EXTRAS = {
       // No Vanki icon was supplied, so this is the Classic Vanki Ring product shot.
       { label: 'Vanki', href: '/collections/vanki-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/LJ-R00696YG_1_827510e7-4091-4feb-b52f-a14e9e1953fe.jpg?v=1785412233' },
       { label: 'Promise Ring', href: '/collections/promise-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Promise_ring_icon_ff6651a8-3183-4875-b4b9-af964e2fa43b.png?v=1792055707' },
+      { label: 'Vintage Rings', href: '/collections/vintage-gold-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Vintage_ring_icon_4a07d180-91ae-4f45-99fb-96d5fa64b62a.png?v=1798448405' },
+      { label: 'Twisted Rings', href: '/collections/twisted-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Twisted_ring_icon_034311e8-1e87-4ba4-97ea-551144b7c2a7.png?v=1798448404' },
+      { label: 'Statement Ring', href: '/collections/statement-gold-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Statement_ring_icon_8655bcab-599c-41f3-991f-15a37dcedb32.png?v=1798448405' },
+      { label: 'Hidden Halo Rings', href: '/collections/hidden-halo-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Hidden_halo_ring_icon_8e1f236b-4d66-44da-a4d3-5ac162186b9c.png?v=1798448555' },
     ],
     styleOrder: [
       'engagement', 'solitaire', 'infinity ring',
@@ -404,6 +409,8 @@ export const MENU_EXTRAS = {
       'casual', 'gemstone', 'butterfly ring',
       "men's rings", 'gold rings', 'evil eye ring',
       'chunky rings', 'vanki', 'promise ring',
+      'vintage rings', 'twisted rings', 'statement ring',
+      'hidden halo rings',
     ],
     material: [{ label: 'Pearl', href: '/collections/pearl-rings', menuIcon: PEARL_ICON }],
     dropCards: true,
@@ -421,13 +428,14 @@ export const MENU_EXTRAS = {
       { label: 'Butterfly Earrings', href: '/collections/butterfly-earrings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Butterfly_earring_icon_a7dfd45b-33ee-4602-ba86-ab93722fbb06.png?v=1792056586' },
       { label: 'Evil Eye Earrings', href: '/collections/evil-eye-earrings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Evil_eye_earring_icon_78e3459f-6400-4d4a-91ff-9e32702837fe.png?v=1792056586' },
       { label: 'Kids Earrings', href: '/collections/kids-earrings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Kids_earring_icon_c9d8bb7e-707d-4b3a-afd2-e2a417b7b69a.png?v=1792056586' },
+      { label: 'Statement Earrings', href: '/collections/statement-earrings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Statement_Earrings_icon_054a3fae-1c62-4152-93b3-8bf14c791e29.png?v=1798448405' },
     ],
     styleOrder: [
       'hoops', 'studs', 'infinity earrings',
       'sui dhagas', 'danglers', 'heart earrings',
       'solitaire', 'halo', 'butterfly earrings',
       'gemstone', "men's earrings", 'evil eye earrings',
-      'gold earrings', 'kids earrings',
+      'gold earrings', 'kids earrings', 'statement earrings',
     ],
     material: [{ label: 'Pearl', href: '/collections/pearl-earrings', menuIcon: PEARL_ICON }],
     dropCards: true,
@@ -579,8 +587,11 @@ export function buildNecklacesMenu(menus) {
 
   const plainGold = moreJewelry.columns.find((c) => norm(c.title).includes('plain gold'));
   const goldNecklaces = plainGold?.items?.find((i) => i.label === 'Gold Necklaces');
-  const cmsItems = goldNecklaces
-    ? appendMissing(necklaceCol.items, [goldNecklaces])
+  const mangalsutraCol = moreJewelry.columns.find((c) => norm(c.title).includes('mangalsutra'));
+  const mangalsutraNecklaces = mangalsutraCol?.items?.find((i) => norm(i.label) === 'mangalsutra necklaces');
+  const borrowed = [goldNecklaces, mangalsutraNecklaces].filter(Boolean);
+  const cmsItems = borrowed.length
+    ? appendMissing(necklaceCol.items, borrowed)
     : necklaceCol.items;
 
   const styleItems = sortByOrder(appendMissing(cmsItems, NECKLACE_STYLE_EXTRAS), NECKLACE_STYLE_ORDER);

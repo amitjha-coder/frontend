@@ -533,6 +533,20 @@ export default function MobileHeader({ menuData }) {
       if (gold && !items.some((i) => i.label === goldLabel)) {
         items = [...items, gold];
       }
+      if (colName === "necklaces") {
+        const mangalsutraCol = moreJewelry.columns.find((c) =>
+          (c.title || "").toLowerCase().includes("mangalsutra")
+        );
+        const mangalsutraNecklaces = mangalsutraCol?.items?.find(
+          (i) => (i.label || "").toLowerCase().trim() === "mangalsutra necklaces"
+        );
+        if (
+          mangalsutraNecklaces &&
+          !items.some((i) => (i.label || "").toLowerCase().trim() === "mangalsutra necklaces")
+        ) {
+          items = [...items, mangalsutraNecklaces];
+        }
+      }
       return [{ title: "Shop by Style", type: "icon", items }];
     };
 
