@@ -830,7 +830,7 @@ export default function OrderDetailsPage() {
     ["completed", "pre_closed", "dispatched", "delivered"].includes(dgrpStatus) ||
     String(order.financialStatus || "").toLowerCase() === "paid" ||
     isDelivered ||
-    isOrderFulfilled;
+    (isOrderFulfilled && !hasCourierTracking);
   const isDgrpPaymentPending = isDgrpOrder && !isCancelled && !isDgrpPaymentComplete;
 
   // ── Customer-facing summary (first fold) ──
@@ -908,7 +908,7 @@ export default function OrderDetailsPage() {
     .filter((v, i, a) => a.indexOf(v) === i)
     .join(", ");
 
-  const canRequestReturn = !isDgrpOrder && !isCancelled && !isReverse && (isOrderFulfilled || isDelivered) &&
+  const canRequestReturn = !isDgrpOrder && !isCancelled && !isReverse && (isDelivered || (isOrderFulfilled && !hasCourierTracking)) &&
     (!order.returnDeadline || new Date(order.returnDeadline) >= new Date());
   const activeStageDates = isReverse ? reverseStageDates : stageDates;
   const isReverseDelivered = isReverse && activeCurrentIndex >= 4;
@@ -1097,47 +1097,62 @@ export default function OrderDetailsPage() {
                     const isLast = index === displayStages.length - 1;
                     const isLineCompleted = index < activeCurrentIndex;
                     const stageDate = activeStageDates[index]
-                      ? activeStageDates[index].toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+                      ? activeStageDates[index].toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
                       : !isReverse && isCurrent && order.documentDate
-                        ? new Date(order.documentDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+                        ? new Date(order.documentDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
                         : "";
 
                     return (
-                      <li
-                        key={stage}
-                        className={`relative flex items-start justify-between gap-4 text-[13px] ${!isLast ? "pb-3" : ""}`}
-                      >
-                        {!isLast && (
+                      <li key={stage} className="flex items-stretch">
+                        {/* Centered circle + vertical progress line (matches mobile app) */}
+                        <div className="flex flex-col items-center w-5 shrink-0">
                           <span
-                            aria-hidden="true"
-                            className={`absolute left-[3px] top-[10px] -bottom-[10px] w-[2px] ${
-                              isLineCompleted
-                                ? isReverse
-                                  ? "bg-amber-600"
-                                  : "bg-emerald-600"
-                                : "bg-zinc-200"
-                            }`}
-                          />
-                        )}
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={`relative z-10 size-2 rounded-full shrink-0 ${
+                            className={`size-5 rounded-full flex items-center justify-center shrink-0 z-10 ${
                               isCompleted
                                 ? isReverse
                                   ? "bg-amber-600"
                                   : "bg-emerald-600"
                                 : "bg-zinc-200"
                             }`}
-                          />
-                          <span className={`leading-5 ${isCurrent ? "font-semibold text-zinc-900" : isCompleted ? "text-zinc-700" : "text-zinc-400"}`}>
-                            {stage}
+                          >
+                            {isCompleted && <Check size={12} strokeWidth={2.75} className="text-white" />}
                           </span>
+                          {!isLast && (
+                            <span
+                              aria-hidden="true"
+                              className={`w-[2px] flex-1 min-h-4 ${
+                                isLineCompleted
+                                  ? isReverse
+                                    ? "bg-amber-600"
+                                    : "bg-emerald-600"
+                                  : "bg-zinc-200"
+                              }`}
+                            />
+                          )}
                         </div>
-                        {stageDate && (
-                          <span className={`text-xs leading-5 tabular-nums shrink-0 ${isCurrent ? "text-zinc-700 font-medium" : "text-zinc-400"}`}>
-                            {stageDate}
-                          </span>
-                        )}
+
+                        {/* Stage label, date, and current stage caption */}
+                        <div className={`flex-1 min-w-0 ml-3.5 ${!isLast ? "pb-4" : ""}`}>
+                          <div className="flex items-center justify-between gap-4 min-h-5 text-[13px]">
+                            <span className={isCurrent ? "font-semibold text-zinc-900" : isCompleted ? "font-medium text-zinc-800" : "text-zinc-400"}>
+                              {stage}
+                            </span>
+                            {isCompleted && stageDate && (
+                              <span className={`text-xs tabular-nums shrink-0 ${isCurrent ? "text-zinc-700 font-medium" : "text-zinc-400"}`}>
+                                {stageDate}
+                              </span>
+                            )}
+                          </div>
+                          {isCurrent && (
+                            <p className="text-xs text-zinc-500 mt-0.5">
+                              {isDelivered && !isReverse
+                                ? "Order has been delivered."
+                                : isReverse && activeCurrentIndex >= displayStages.length - 1
+                                  ? "Return has been completed."
+                                  : "Your order is currently in this stage."}
+                            </p>
+                          )}
+                        </div>
                       </li>
                     );
                   })}

@@ -238,6 +238,7 @@ export function getOrderMilestoneStatus(order, clickpostData = null) {
   const placedDay = new Date(placed.getFullYear(), placed.getMonth(), placed.getDate());
   const now = new Date();
   const nowTime = now.getTime();
+  const finStatus = (order.financialStatus || order.financial_status || "").toUpperCase();
 
   const targetDispatchDate = extractTargetDispatchDate(order);
 
@@ -247,67 +248,52 @@ export function getOrderMilestoneStatus(order, clickpostData = null) {
 
   if (dispatchDay < placedDay) dispatchDay = placedDay;
 
-  const isBeforeDispatchDate = Boolean(targetDispatchDate && nowTime < dispatchDay.getTime());
+  const diffDays = Math.round((dispatchDay.getTime() - placedDay.getTime()) / 86400000);
 
-  if (isBeforeDispatchDate) {
-    const diffDays = Math.round((dispatchDay.getTime() - placedDay.getTime()) / 86400000);
-
-    if (diffDays <= 0 || diffDays === 1) {
-      return "Processing";
-    }
-
-    if (diffDays <= 3) {
-      const mid1 = new Date(placedDay.getTime() + 1 * 86400000);
-      if (nowTime >= mid1.getTime()) {
-        return "Manufacturing";
-      }
-      return "Processing";
-    }
-
-    // MTO / Extended timeline (4+ days):
-    // Day 1: Processing (1 day after confirmed)
-    // Day 2: Manufacturing (1 day after processing)
-    // Dispatch - 2 days: Quality Control
-    // Dispatch - 1 day: Certification
+  let stage1, stage2, stage3, stage4;
+  if (diffDays <= 0) {
+    stage1 = stage2 = stage3 = stage4 = placed;
+  } else if (diffDays === 1) {
+    stage1 = stage2 = placed;
+    stage3 = stage4 = dispatchDay;
+  } else if (diffDays <= 3) {
+    const mid1 = new Date(placedDay.getTime() + 1 * 86400000);
+    stage1 = placed;
+    stage2 = stage3 = mid1;
+    stage4 = dispatchDay;
+  } else {
     const d1 = new Date(placedDay.getTime() + 1 * 86400000);
     const d2 = new Date(d1.getTime() + 1 * 86400000);
     const d3 = new Date(dispatchDay.getTime() - 2 * 86400000);
     const d4 = new Date(dispatchDay.getTime() - 1 * 86400000);
-
-    const finalD1 = d1 > dispatchDay ? dispatchDay : d1;
-    const finalD2 = d2 < finalD1 ? finalD1 : (d2 > dispatchDay ? dispatchDay : d2);
-    const finalD3 = d3 < finalD2 ? finalD2 : (d3 > dispatchDay ? dispatchDay : d3);
-    const finalD4 = d4 < finalD3 ? finalD3 : (d4 > dispatchDay ? dispatchDay : d4);
-
-    if (normalizedStatus.includes("certif") || normalizedStatus.includes("hallmark") || nowTime >= finalD4.getTime()) {
-      return "Certification";
-    }
-    if (normalizedStatus.includes("quality") || normalizedStatus.includes("qc") || nowTime >= finalD3.getTime()) {
-      return "Quality Control";
-    }
-    if (normalizedStatus.includes("manufactur") || normalizedStatus.includes("production") || normalizedStatus.includes("making") || nowTime >= finalD2.getTime()) {
-      return "Manufacturing";
-    }
-    if (normalizedStatus.includes("process") || normalizedStatus.includes("pogenerated") || normalizedStatus.includes("inprogress") || nowTime >= finalD1.getTime()) {
-      return "Processing";
-    }
-    return "Order Confirmed";
+    stage1 = d1 > dispatchDay ? dispatchDay : d1;
+    stage2 = d2 < stage1 ? stage1 : (d2 > dispatchDay ? dispatchDay : d2);
+    stage3 = d3 < stage2 ? stage2 : (d3 > dispatchDay ? dispatchDay : d3);
+    stage4 = d4 < stage3 ? stage3 : (d4 > dispatchDay ? dispatchDay : d4);
   }
 
-  // On or after dispatch date:
-  if (cpBucket === 4 || cpDesc.includes("outfordelivery") || normalizedStatus.includes("outfordelivery")) {
-    return "Out For Delivery";
+  // Never jump to "Dispatch" purely because an estimated date passed — match Order Details & Mobile App:
+  // without an Invoice or actual Dispatch/ClickPost signal, progress caps at Certification.
+  if (normalizedStatus.includes("certif") || normalizedStatus.includes("hallmark") || (stage4 && nowTime >= stage4.getTime())) {
+    return "Certification";
   }
-  if (cpBucket === 3 || cpDesc.includes("intransit") || cpDesc.includes("transit") || cpDesc.includes("reachedhub") || cpDesc.includes("departed") || normalizedStatus.includes("transit")) {
-    return "In Transit";
+  if (normalizedStatus.includes("quality") || normalizedStatus.includes("qc") || (stage3 && nowTime >= stage3.getTime())) {
+    return "Quality Control";
   }
-  if (cpBucket === 2 || cpDesc.includes("pickedup") || cpDesc.includes("dispatched") || statusSaysDispatch || fStatus === "SHIPPED") {
-    return "Dispatch";
+  if (normalizedStatus.includes("manufactur") || normalizedStatus.includes("production") || normalizedStatus.includes("making") || (stage2 && nowTime >= stage2.getTime())) {
+    return "Manufacturing";
   }
-
-  if (order.status && !["FULFILLED", "UNFULFILLED", "PARTIAL", "CANCELLED", "CANCELED"].includes(String(order.status).trim().toUpperCase())) {
-    return order.status;
+  if (
+    normalizedStatus.includes("process") ||
+    normalizedStatus.includes("pogenerated") ||
+    normalizedStatus.includes("orderplaced") ||
+    normalizedStatus.includes("inprogress") ||
+    fStatus === "IN_PROGRESS" ||
+    finStatus === "PAID" ||
+    finStatus === "PARTIALLY_PAID" ||
+    (stage1 && nowTime >= stage1.getTime())
+  ) {
+    return "Processing";
   }
-
-  return "Dispatch";
+  return "Order Confirmed";
 }
