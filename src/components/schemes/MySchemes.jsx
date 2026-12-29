@@ -92,6 +92,7 @@ function NextPayment({ next, status, loading, paying, error, onPay, onRetry }) {
   const tone = late ? "bg-red-50" : "bg-[#FEF5F1]";
   let note;
   if (late) note = `The ${SCHEME_GRACE_DAYS}-day grace period ended on ${formatDay(addDays(next.day, SCHEME_GRACE_DAYS))}.`;
+  else if (due && status?.autopay_active) note = "Autopay is on, so this will be collected automatically. Pay yourself only if you want to turn autopay off.";
   else if (due) note = `You can pay on any day until ${formatDay(addDays(next.day, SCHEME_GRACE_DAYS))}.`;
   else if (status?.autopay_active) note = "Autopay is on, so this will be collected automatically.";
   else note = `You can pay on any day from ${payWindow(next.day)}.`;
