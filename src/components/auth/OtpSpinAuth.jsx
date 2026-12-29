@@ -482,7 +482,7 @@ export function OtpSpinAuth({
           try {
             sessionStorage.setItem("lucira_signup_prefill", mobile);
           } catch {}
-          router.push("/register");
+          router.push(`/register${window.location.search}`);
         } else {
           setIsMobileVerified(true);
           handleStepChange("register");
@@ -873,7 +873,7 @@ export function OtpSpinAuth({
             </div>
             {!hideRegisterLink && (
               <p className="text-center text-sm md:text-base mt-2.5 text-[#5B5B5B]">
-                New user? <span className="cursor-pointer font-bold underline text-[#5a413f]" onClick={() => (!isPopup && dashboardSignup.scratch ? router.push("/register") : handleStepChange("register"))}>Register</span>
+                New user? <span className="cursor-pointer font-bold underline text-[#5a413f]" onClick={() => (!isPopup && dashboardSignup.scratch ? router.push(`/register${window.location.search}`) : handleStepChange("register"))}>Register</span>
               </p>
             )}
           </>

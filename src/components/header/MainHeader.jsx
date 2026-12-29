@@ -582,7 +582,7 @@ export default function MainHeader() {
               onClick={() => {
                 const path = window.location.pathname;
                 if (path !== "/login" && path !== "/register") {
-                  openLogin();
+                  openLogin("/admin/wishlist");
                 }
               }}
               className="relative group p-1"

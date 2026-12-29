@@ -1342,9 +1342,10 @@ export default function MobileHeader({ menuData }) {
 
   const isAuthPage = pathname === "/login" || pathname === "/register";
 
-  const handleAuthTrigger = () => {
+  // `path`: account page to open once logged in; without it the shopper stays here.
+  const handleAuthTrigger = (path = null) => {
     if (isAuthPage) return;
-    openLogin();
+    openLogin(path);
   };
 
   const renderCollectionsGrid = (activeItem) => {
@@ -1495,7 +1496,7 @@ export default function MobileHeader({ menuData }) {
               onClick={() => {
                 setIsMenuOpen(false);
                 if (!user) {
-                  handleAuthTrigger();
+                  handleAuthTrigger("/admin/orders");
                 } else {
                   router.push("/admin/orders");
                 }
@@ -1895,7 +1896,7 @@ export default function MobileHeader({ menuData }) {
             "Log In / Sign Up" button. Neither was pulling its weight as a header
             icon, and the two of them are what pays for the pincode readout. */}
         <div className={cn("flex items-center shrink-0", isProductPage ? "gap-3" : "gap-4")}>
-          <Link href={user ? "/admin/wishlist" : "#"} prefetch={false} onClick={!user ? handleAuthTrigger : undefined} className="relative p-1">
+          <Link href={user ? "/admin/wishlist" : "#"} prefetch={false} onClick={!user ? () => handleAuthTrigger("/admin/wishlist") : undefined} className="relative p-1">
             <HeartIcon />
             {wishlistItems.length > 0 && (
               <span className="absolute -top-1.5 -right-1.5 bg-primary text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">

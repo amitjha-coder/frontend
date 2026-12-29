@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { apiFetch } from "@/lib/api";
+import { loginUrl } from "@/lib/utm";
 import { SchemeCard } from "@/components/schemes/MySchemes";
 import { Loader2, ExternalLink, TicketPercent } from "lucide-react";
 import Link from "next/link";
@@ -64,7 +65,7 @@ export default function SchemesPage() {
         setLoading(true);
 
         if (!accessToken) {
-          router.push("/login");
+          router.push(loginUrl());
           return;
         }
 

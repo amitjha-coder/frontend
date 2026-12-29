@@ -2,23 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { useRouter } from "next/navigation";
 import { OtpSpinAuth } from "@/components/auth/OtpSpinAuth";
-import { withUtms, safeInternalPath } from "@/lib/utm";
-
-// Where to go once logged in. Default is /admin exactly as before. When a gated
-// page sent the visitor here (?redirect=/admin/orders?utm_…) go back to that
-// page instead, and carry the utm_* from this /login URL along so the campaign
-// stays on the URL for the whole journey. Only same-origin paths are honoured.
-const postLoginTarget = () => {
-  if (typeof window === "undefined") return "/admin";
-  const redirect = new URLSearchParams(window.location.search).get("redirect");
-  return withUtms(safeInternalPath(redirect, "/admin"));
-};
+import { usePostLoginRedirect } from "@/hooks/usePostLoginRedirect";
 
 export default function LoginPage() {
   const { user } = useSelector((state) => state.user);
-  const router = useRouter();
+  const leave = usePostLoginRedirect();
   const [step, setStep] = useState("login");
 
   // Registering from here logs the user in while the reward coupon is still on
@@ -27,9 +16,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (user && !showingReward) {
-      router.replace(postLoginTarget());
+      leave();
     }
-  }, [user, showingReward, router]);
+  }, [user, showingReward, leave]);
 
   if (user && !showingReward) return null;
 
@@ -39,7 +28,7 @@ export default function LoginPage() {
         <OtpSpinAuth
           initialStep={step}
           onStepChange={setStep}
-          onSuccess={() => router.push(postLoginTarget())}
+          onSuccess={leave}
           showCloseButton={false}
         />
       </div>

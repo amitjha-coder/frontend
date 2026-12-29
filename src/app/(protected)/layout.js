@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { logout } from "@/redux/features/user/userSlice";
 import { fetchCustomerProfile } from "@/lib/api";
-import { withUtms, getCurrentFullPath, saveUtmsFromUrl } from "@/lib/utm";
+import { loginUrl, saveUtmsFromUrl } from "@/lib/utm";
 
 // Campaign links (emailers / triggers) deep-link into these gated pages with
 // utm_* on the URL. Sending a guest to a bare /login dropped both the UTMs
@@ -16,7 +16,7 @@ const loginUrlFor = () => {
   if (typeof window !== "undefined") {
     saveUtmsFromUrl(new URLSearchParams(window.location.search));
   }
-  return withUtms("/login", { redirect: getCurrentFullPath() });
+  return loginUrl();
 };
 
 export default function ProtectedLayout({ children }) {

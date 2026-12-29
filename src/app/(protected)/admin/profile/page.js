@@ -1,5 +1,6 @@
 "use client";
 
+import { loginUrl } from "@/lib/utm";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useRouter } from "next/navigation";
@@ -55,7 +56,7 @@ export default function MyProfilePage() {
     async function loadProfile() {
       if (!accessToken) {
         setLoading(false);
-        router.push("/login");
+        router.push(loginUrl());
         return;
       }
 
