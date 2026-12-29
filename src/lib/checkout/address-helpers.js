@@ -91,6 +91,29 @@ export function normalizeAddressForm(address = {}, customer = {}) {
   };
 }
 
+/**
+ * Fills an untouched address form with an address found for the customer. Returns the
+ * form unchanged once an address, PIN code or city was typed. The customer's own name wins,
+ * unless it is missing or just their phone number (quick sign-ups are saved that way).
+ */
+export function prefillAddressForm(form, found) {
+  if (!found || form.address1 || form.address2 || form.zip || form.city) return form;
+  const hasName = /\p{L}/u.test(form.firstName || "");
+  return {
+    ...form,
+    firstName: hasName ? form.firstName : found.firstName || form.firstName,
+    lastName: hasName ? form.lastName || (sameText(form.firstName, found.firstName) ? found.lastName : "") : found.lastName || form.lastName,
+    address1: found.address1,
+    address2: found.address2,
+    city: found.city,
+    province: INDIAN_STATES.find((state) => sameText(state, found.province)) || "",
+    zip: found.zip,
+    country: "India",
+  };
+}
+
+const sameText = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
 export function formatAddressLines(address) {
   if (!address) return [];
 
