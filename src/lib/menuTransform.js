@@ -382,6 +382,12 @@ export const BRACELET_DESKTOP_ORDER = [
 ];
 
 export const MENU_EXTRAS = {
+  'engagement & bridal': {
+    style: [
+      { label: 'Hidden Halo Rings', href: '/collections/hidden-halo-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Hidden_halo_ring_icon_8e1f236b-4d66-44da-a4d3-5ac162186b9c.png?v=1798448555' },
+    ],
+    gridCols: 2,
+  },
   // 15 Oct 2026 sheet:
   //   Engagement | Solitaire | Infinity Ring
   //   Eternity   | Stackable | Heart Ring
@@ -395,13 +401,11 @@ export const MENU_EXTRAS = {
       { label: 'Heart Ring', href: '/collections/heart-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Heart_ring_icon_b182dd76-7ff2-44d5-89ef-babd8bba9bf3.png?v=1792055707' },
       { label: 'Butterfly Ring', href: '/collections/butterfly-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Butterfly_ring_icon_dcbbb3a1-6bc4-46a8-8b09-0c4ff2db5586.png?v=1792055707' },
       { label: 'Evil Eye Ring', href: '/collections/evil-eye-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Evil_eye_ring_icon_f35df599-7cef-4328-99fe-20f1e05dedfe.png?v=1792055706' },
-      // No Vanki icon was supplied, so this is the Classic Vanki Ring product shot.
-      { label: 'Vanki', href: '/collections/vanki-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/LJ-R00696YG_1_827510e7-4091-4feb-b52f-a14e9e1953fe.jpg?v=1785412233' },
+      { label: 'Vanki', href: '/collections/vanki-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Vanki_Ring_Icon_d66a8fb9-183d-4b2e-9e0c-f2455558e728.png?v=1798530720' },
       { label: 'Promise Ring', href: '/collections/promise-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Promise_ring_icon_ff6651a8-3183-4875-b4b9-af964e2fa43b.png?v=1792055707' },
       { label: 'Vintage Rings', href: '/collections/vintage-gold-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Vintage_ring_icon_4a07d180-91ae-4f45-99fb-96d5fa64b62a.png?v=1798448405' },
       { label: 'Twisted Rings', href: '/collections/twisted-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Twisted_ring_icon_034311e8-1e87-4ba4-97ea-551144b7c2a7.png?v=1798448404' },
-      { label: 'Statement Ring', href: '/collections/statement-gold-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Statement_ring_icon_8655bcab-599c-41f3-991f-15a37dcedb32.png?v=1798448405' },
-      { label: 'Hidden Halo Rings', href: '/collections/hidden-halo-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Hidden_halo_ring_icon_8e1f236b-4d66-44da-a4d3-5ac162186b9c.png?v=1798448555' },
+      { label: 'Statement Ring', href: '/collections/statement-gold-rings', menuIcon: 'https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Statement_ring_icon_705de858-c193-445d-bb59-9250224c1241.png?v=1798530721' },
     ],
     styleOrder: [
       'engagement', 'solitaire', 'infinity ring',
@@ -410,7 +414,6 @@ export const MENU_EXTRAS = {
       "men's rings", 'gold rings', 'evil eye ring',
       'chunky rings', 'vanki', 'promise ring',
       'vintage rings', 'twisted rings', 'statement ring',
-      'hidden halo rings',
     ],
     material: [{ label: 'Pearl', href: '/collections/pearl-rings', menuIcon: PEARL_ICON }],
     dropCards: true,
@@ -498,7 +501,7 @@ export function withMenuExtras(menus) {
       const title = norm(col.title);
       if (title.includes('style') && extras.style) {
         const items = sortByOrder(appendMissing(col.items, extras.style), extras.styleOrder || []);
-        return { ...col, items, gridCols: col.gridCols || 3 };
+        return { ...col, items, gridCols: extras.gridCols ?? col.gridCols ?? 3 };
       }
       if (title.includes('category') && extras.category) {
         return { ...col, items: appendMissing(col.items, extras.category) };

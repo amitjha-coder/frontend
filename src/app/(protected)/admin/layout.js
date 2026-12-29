@@ -54,8 +54,10 @@ import { Menu } from "lucide-react";
 
 import { apiFetch } from "@/lib/api";
 import { getHeaderMenu } from "@/lib/menus";
+import AccountDrawer from "@/components/account/AccountDrawer";
 
-function SidebarNav({ pathname, handleSignOut, setSheetOpen }) {
+// Desktop sidebar; phones and tablets use AccountDrawer.
+function SidebarNav({ pathname, handleSignOut }) {
   return (
     <div className="flex flex-col h-full bg-white">
       <nav className="flex-1 overflow-y-auto pt-10 pb-8 px-4 space-y-1.5">
@@ -70,7 +72,6 @@ function SidebarNav({ pathname, handleSignOut, setSheetOpen }) {
             <Link prefetch={false}
               key={link.name}
               href={link.href}
-              onClick={() => setSheetOpen && setSheetOpen(false)}
               className={`flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all font-bold text-sm outline-none focus:outline-none focus-visible:outline-none ${
                 isActive
                   ? `bg-primary text-white shadow-xl shadow-primary/20 scale-[1.02]`
@@ -88,10 +89,7 @@ function SidebarNav({ pathname, handleSignOut, setSheetOpen }) {
 
       <div className="p-6 border-t border-zinc-100 mt-auto">
         <button
-          onClick={() => {
-            if (setSheetOpen) setSheetOpen(false);
-            handleSignOut();
-          }}
+          onClick={handleSignOut}
           className="w-full flex items-center gap-3 px-4 py-3 text-red-600 text-sm font-bold hover:bg-red-50 rounded-xl transition-colors cursor-pointer outline-none focus:outline-none focus-visible:outline-none"
         >
           <LogOut size={18} />
@@ -167,20 +165,29 @@ export default function CustomerDashboardLayout({ children }) {
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row relative">
 
         {/* Mobile menu bar */}
-        <div className="lg:hidden bg-white border-b border-zinc-200 px-6 py-4 flex items-center justify-between sticky top-[50px] z-20">
-          <span className="text-sm font-bold text-zinc-900">Account Menu</span>
+        <div className="lg:hidden bg-white border-b border-zinc-200 px-4 sm:px-8 py-2 flex items-center justify-between sticky top-[50px] z-20">
+          <span className="text-sm font-semibold text-zinc-900">Account Menu</span>
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
-              <button className="p-2 -mr-2 text-zinc-500 hover:bg-zinc-50 rounded-xl outline-none focus:outline-none focus-visible:outline-none">
-                <Menu size={24} />
+              <button aria-label="Open account menu" className="p-2 -mr-2 text-zinc-500 hover:bg-zinc-50 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#5A413F]">
+                <Menu size={22} />
               </button>
             </SheetTrigger>
             <SheetContent
               side="left"
-              className="p-0 border-0 outline-none focus:outline-none focus-visible:outline-none sm:max-w-[300px] [&>button]:outline-none [&>button]:focus:outline-none [&>button]:focus-visible:outline-none"
+              showCloseButton={false}
+              aria-describedby={undefined}
+              className="w-[82%] max-w-[320px] gap-0 border-0 p-0 outline-none sm:max-w-[320px]"
             >
               <SheetTitle className="sr-only">Account Menu</SheetTitle>
-              <SidebarNav pathname={pathname} handleSignOut={handleSignOut} setSheetOpen={setMobileMenuOpen} />
+              <AccountDrawer
+                links={sidebarLinks}
+                pathname={pathname}
+                user={user}
+                avatar={avatar}
+                onClose={() => setMobileMenuOpen(false)}
+                onSignOut={handleSignOut}
+              />
             </SheetContent>
           </Sheet>
         </div>

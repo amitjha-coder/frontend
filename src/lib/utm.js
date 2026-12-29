@@ -153,6 +153,14 @@ export const getCurrentFullPath = () => {
   return window.location.pathname + window.location.search + window.location.hash;
 };
 
+/** /login URL that remembers the current page, so login can return there. */
+export const loginUrl = () => {
+  const here = getCurrentFullPath();
+  // Already on the login page: keep the page it remembers.
+  if (/^\/login\/?([?#]|$)/i.test(here)) return here;
+  return withUtms("/login", { redirect: here });
+};
+
 /**
  * Return `path` with the UTMs from the CURRENT URL appended (if the path does
  * not already carry them) plus any `extra` params. Only the live URL is used,

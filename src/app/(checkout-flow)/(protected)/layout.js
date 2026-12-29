@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { useDispatch } from "react-redux";
 import { repriceCartForCheckout } from "@/redux/features/cart/cartSlice";
 import { toast } from "react-toastify";
-import { withUtms, getCurrentFullPath } from "@/lib/utm";
+import { loginUrl } from "@/lib/utm";
 
 export default function CheckoutProtectedLayout({ children }) {
   const router = useRouter();
@@ -23,7 +23,7 @@ export default function CheckoutProtectedLayout({ children }) {
       if (!pathname.startsWith("/checkout")) {
         // Redirect to login page instead of homepage. Keep the campaign UTMs on
         // the URL and remember where to come back to (see (protected)/layout.js).
-        router.push(withUtms("/login", { redirect: getCurrentFullPath() }));
+        router.push(loginUrl());
       }
     }
   }, [isAuthenticated, accessToken, router, pathname]);

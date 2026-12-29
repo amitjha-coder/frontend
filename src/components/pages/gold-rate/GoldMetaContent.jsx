@@ -295,9 +295,9 @@ export default function GoldMetaContent({
                 <table>
                   <thead><tr><th>Karat / Purity</th><th>Per Gram</th><th>Per 10 Gram</th><th>Notes</th></tr></thead>
                   <tbody>
-                    <tr><th scope="row">24K (999 purity)</th><td>{fmt(g("24"))}</td><td>{fmt(r24)}</td><td>Investment gold</td></tr>
-                    <tr><th scope="row">22K / 916</th><td>{fmt(g("22"))}</td><td>{fmt(r22)}</td><td>Jewellery gold</td></tr>
-                    <tr><th scope="row">18K (750 purity)</th><td>{fmt(g("18"))}</td><td>{fmt(r18)}</td><td>Diamond jewellery</td></tr>
+                    <tr><th scope="row">24K (999 purity)</th><td>{fmt(g("24"))}</td><td>{wt("24", 10)}</td><td>Investment gold</td></tr>
+                    <tr><th scope="row">22K / 916</th><td>{fmt(g("22"))}</td><td>{wt("22", 10)}</td><td>Jewellery gold</td></tr>
+                    <tr><th scope="row">18K (750 purity)</th><td>{fmt(g("18"))}</td><td>{wt("18", 10)}</td><td>Diamond jewellery</td></tr>
                   </tbody>
                 </table>
               </>

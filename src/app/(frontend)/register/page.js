@@ -7,10 +7,15 @@ import { OtpSpinAuth } from "@/components/auth/OtpSpinAuth";
 import { ScratchCardAuth } from "@/components/auth/scratch/ScratchCardAuth";
 import { loadScratchConfig } from "@/lib/scratchCardConfig";
 import { isScratchSignupOn } from "@/lib/signupExperiment";
+import { usePostLoginRedirect } from "@/hooks/usePostLoginRedirect";
+
+// A little under the 30 minutes the backend remembers a verified number.
+const SIGNUP_VERIFIED_MS = 25 * 60 * 1000;
 
 export default function RegisterPage() {
   const { user } = useSelector((state) => state.user);
   const router = useRouter();
+  const leave = usePostLoginRedirect();
   const [step, setStep] = useState("register");
   // Signup here follows the dashboard like every other signup surface: the
   // scratch card in the live theme while it's on for this device, the old
@@ -23,13 +28,15 @@ export default function RegisterPage() {
   const [scratchDone, setScratchDone] = useState(false);
   // Number a new customer already verified on /login, pre-filled once.
   const [prefill] = useState(() => {
-    if (typeof window === "undefined") return "";
+    if (typeof window === "undefined") return { mobile: "", verified: false };
     try {
-      const v = sessionStorage.getItem("lucira_signup_prefill") || "";
+      const mobile = sessionStorage.getItem("lucira_signup_prefill") || "";
+      const verifiedAt = Number(sessionStorage.getItem("lucira_signup_verified_at")) || 0;
       sessionStorage.removeItem("lucira_signup_prefill");
-      return v;
+      sessionStorage.removeItem("lucira_signup_verified_at");
+      return { mobile, verified: Boolean(mobile) && Date.now() - verifiedAt < SIGNUP_VERIFIED_MS };
     } catch {
-      return "";
+      return { mobile: "", verified: false };
     }
   });
 
@@ -49,9 +56,9 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (user && !showingReward) {
-      router.replace("/admin");
+      leave();
     }
-  }, [user, showingReward, router]);
+  }, [user, showingReward, leave]);
 
   if (user && !showingReward) return null;
   if (!signup) return <div className="min-h-[90vh] bg-[#FDFBF9]" />;
@@ -61,12 +68,13 @@ export default function RegisterPage() {
       <div className="min-h-[90vh] bg-[#FDFBF9]">
         <ScratchCardAuth
           layout={signup.layout}
-          initialMobile={prefill}
+          initialMobile={prefill.mobile}
+          initialVerified={prefill.verified}
           onClose={() => {
             setScratchDone(true);
             if (!user) router.push("/");
           }}
-          onSuccess={() => router.push("/admin")}
+          onSuccess={leave}
         />
       </div>
     );
@@ -78,7 +86,7 @@ export default function RegisterPage() {
         <OtpSpinAuth
           initialStep={step}
           onStepChange={setStep}
-          onSuccess={() => router.push("/admin")}
+          onSuccess={leave}
           showCloseButton={false}
         />
       </div>

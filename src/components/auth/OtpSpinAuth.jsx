@@ -85,6 +85,14 @@ function nitroEnrich({ email, phone, name, isConsented }) {
   } catch (_) {}
 }
 
+// The OTP is done: /register reads this and goes straight to name + email.
+function rememberVerifiedSignup(mobile) {
+  try {
+    sessionStorage.setItem("lucira_signup_prefill", mobile);
+    sessionStorage.setItem("lucira_signup_verified_at", String(Date.now()));
+  } catch {}
+}
+
 export function OtpSpinAuth({ 
   onSuccess, 
   onClose, 
@@ -151,10 +159,10 @@ export function OtpSpinAuth({
   const [mobileError, setMobileError] = useState("");
   const [otpError, setOtpError] = useState("");
 
-  const handleStepChange = (newStep) => {
+  const handleStepChange = (newStep, extra = {}) => {
     // The number travels with "register" so a parent that swaps in the
     // dashboard scratch card for signup (AuthDialog) can pre-fill it.
-    if (onStepChange) onStepChange(newStep, { mobile });
+    if (onStepChange) onStepChange(newStep, { mobile, ...extra });
     else setStep(newStep);
   };
 
@@ -479,13 +487,11 @@ export function OtpSpinAuth({
         } else if (!isPopup && dashboardSignup.scratch) {
           // Standalone /login page: a new customer signs up on /register, the
           // dashboard scratch card (in the popup AuthDialog swaps it in).
-          try {
-            sessionStorage.setItem("lucira_signup_prefill", mobile);
-          } catch {}
-          router.push("/register");
+          rememberVerifiedSignup(mobile);
+          router.push(`/register${window.location.search}`);
         } else {
           setIsMobileVerified(true);
-          handleStepChange("register");
+          handleStepChange("register", { verified: true });
         }
       } else if (data.status === "PROFILE_REQUIRED") {
         setProfile(data);
@@ -873,7 +879,7 @@ export function OtpSpinAuth({
             </div>
             {!hideRegisterLink && (
               <p className="text-center text-sm md:text-base mt-2.5 text-[#5B5B5B]">
-                New user? <span className="cursor-pointer font-bold underline text-[#5a413f]" onClick={() => (!isPopup && dashboardSignup.scratch ? router.push("/register") : handleStepChange("register"))}>Register</span>
+                New user? <span className="cursor-pointer font-bold underline text-[#5a413f]" onClick={() => (!isPopup && dashboardSignup.scratch ? router.push(`/register${window.location.search}`) : handleStepChange("register"))}>Register</span>
               </p>
             )}
           </>

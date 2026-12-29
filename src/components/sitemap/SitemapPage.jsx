@@ -578,7 +578,7 @@ const MANUAL_SITEMAP_DATA = [
       {
         title: "EXPERIENCE LUCIRA",
         links: [
-          { label: "Careers", href: "/pages/careers" },
+          { label: "Careers", href: "/pages/career-opportunities" },
           { label: "Purpose and Value", href: "/pages/purpose-and-value" },
           { label: "Rewards", href: "/pages/rewards" },
           { label: "Reviews", href: "/pages/reviews" },
