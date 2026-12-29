@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useSelector } from "react-redux";
 import { selectUser } from "@/redux/features/user/userSlice";
 import {
@@ -41,6 +40,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "react-toastify";
+import { DgrpEmpty, DgrpHeader } from "@/components/account/DgrpIntro";
 
 function loadRazorpayScript() {
   return new Promise((resolve) => {
@@ -664,33 +664,39 @@ export default function DigiGoldPage() {
         }
       ` }} />
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-100 pb-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 font-serif">
-            Double Gold Rate Protection
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-1">
-            DGRP Gold Rate Protection Plans &amp; Installments
-          </p>
-        </div>
-
-        {/* Live Gold Rate Chip */}
-        <div className="flex items-center gap-3 rounded-2xl bg-[#FAF2EB] px-4 py-2.5 border border-[#EBD8C8] self-start sm:self-auto">
-          <div className="flex size-8 items-center justify-center rounded-full bg-[#5A413F] text-amber-300">
-            <Coins size={16} />
-          </div>
+      {!loading && plans.length === 0 ? (
+        <DgrpHeader
+          rate={currentGoldRate ? fmtPrice(currentGoldRate > 35000 ? Math.round(currentGoldRate / 10) : currentGoldRate) : null}
+        />
+      ) : (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-100 pb-6">
           <div>
-            <span className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
-              Today&apos;s 24KT Gold Rate
-            </span>
-            <span className="text-sm font-bold text-[#5A413F]">
-              {currentGoldRate
-                ? `₹${fmtPrice(currentGoldRate > 35000 ? Math.round(currentGoldRate / 10) : currentGoldRate)}/gm`
-                : "—"}
-            </span>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 font-serif">
+              Double Gold Rate Protection
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-1">
+              DGRP Gold Rate Protection Plans &amp; Installments
+            </p>
+          </div>
+
+          {/* Live Gold Rate Chip */}
+          <div className="flex items-center gap-3 rounded-2xl bg-[#FAF2EB] px-4 py-2.5 border border-[#EBD8C8] self-start sm:self-auto">
+            <div className="flex size-8 items-center justify-center rounded-full bg-[#5A413F] text-amber-300">
+              <Coins size={16} />
+            </div>
+            <div>
+              <span className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
+                Today&apos;s 24KT Gold Rate
+              </span>
+              <span className="text-sm font-bold text-[#5A413F]">
+                {currentGoldRate
+                  ? `₹${fmtPrice(currentGoldRate > 35000 ? Math.round(currentGoldRate / 10) : currentGoldRate)}/gm`
+                  : "—"}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Loading State */}
       {loading ? (
@@ -701,21 +707,7 @@ export default function DigiGoldPage() {
           </p>
         </div>
       ) : plans.length === 0 ? (
-        /* Empty State (No Plans at all) */
-        <div className="rounded-3xl border border-dashed border-zinc-200 bg-zinc-50/50 p-12 text-center space-y-4">
-          <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#FAF2EB] text-[#5A413F]">
-            <Coins size={32} />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-zinc-900">No DGRP Plans Found</h3>
-            <p className="text-xs text-zinc-500 max-w-sm mx-auto">
-              Lock today&apos;s gold rate with only a 10% down payment and unlock luxury with 3 or 6 months easy installments.
-            </p>
-          </div>
-          <Button asChild className="h-11 px-8 rounded-xl bg-[#5A413F] text-white font-bold uppercase tracking-wider hover:bg-[#463231]">
-            <Link href="/collections/all">Explore Jewelry</Link>
-          </Button>
-        </div>
+        <DgrpEmpty />
       ) : (
         /* Plans Container with Status Tabs */
         <div className="space-y-6">

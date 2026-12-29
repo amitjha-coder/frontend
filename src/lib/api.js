@@ -678,6 +678,24 @@ export const createOrnaverseReceipt = (payload) =>
     body: JSON.stringify(payload),
   });
 
+// Paying one scheme installment (My Account → Schemes). Month, amount and owner are decided by the backend.
+export const fetchSchemeInstallmentStatus = (enrollmentId) =>
+  apiFetch(`/api/schemes/installment/status?enrollment_id=${encodeURIComponent(enrollmentId)}`, { suppressErrorLog: true });
+
+export const createSchemeInstallmentOrder = (payload) =>
+  apiFetch("/api/schemes/installment/create-order", {
+    method: "POST",
+    suppressErrorLog: true,
+    body: JSON.stringify(payload),
+  });
+
+export const verifySchemeInstallment = (payload) =>
+  apiFetch("/api/schemes/installment/verify", {
+    method: "POST",
+    suppressErrorLog: true,
+    body: JSON.stringify(payload),
+  });
+
 export const fetchSchemeOfferSettings = () => apiFetch("/api/settings/scheme-offer");
 
 // Dispatch/delivery-estimate config written by the dashboard's Dispatch Settings
