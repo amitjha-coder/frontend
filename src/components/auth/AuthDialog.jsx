@@ -157,8 +157,12 @@ export function AuthDialog({
   // Number already entered in the login form, carried into the scratch card
   // when a new customer is sent to signup (see `signupScratch` below).
   const [prefillMobile, setPrefillMobile] = useState("");
+  const [prefillVerified, setPrefillVerified] = useState(false); // OTP already done for that number
   const handleStepChange = (step, extra) => {
-    if (step === "register" && extra?.mobile) setPrefillMobile(extra.mobile);
+    if (step === "register" && extra?.mobile) {
+      setPrefillMobile(extra.mobile);
+      setPrefillVerified(extra.verified === true);
+    }
     setCurrentStep(step);
   };
 
@@ -193,8 +197,10 @@ export function AuthDialog({
             key="scratch-card"
             layout={layout}
             initialMobile={signupScratch ? prefillMobile : ""}
+            initialVerified={signupScratch && prefillVerified}
             onClose={() => {
               setPrefillMobile("");
+              setPrefillVerified(false);
               handleClose();
             }}
             onSuccess={handleSuccess}

@@ -348,6 +348,7 @@ export function ScratchCardAuth({
   desktop: desktopOverride,
   onLayoutMetrics, // dashboard preview: desktop column vs card fit, see below
   initialMobile = "", // number already typed elsewhere (login modal → signup), pre-filled
+  initialVerified = false, // that number already passed its OTP there: start at name + email
 }) {
   const isDesktop = layout === "desktop";
   const router = useRouter();
@@ -394,11 +395,13 @@ export function ScratchCardAuth({
 
   // ---------- flow state ----------
   const [init] = useState(() => (demo && demoStep ? demoInitialState(demoStep, prizesForDemo) : demoInitialState("phone")));
-  const [step, setStep] = useState(init.step); // phone | otp | details | verified | won
-  const [userType, setUserType] = useState(init.userType); // new | existing
+  const startMobile = cleanPhoneInput(String(initialMobile || "")).slice(-10);
+  const startVerified = !demo && initialVerified && startMobile.length === 10;
+  const [step, setStep] = useState(startVerified ? "details" : init.step); // phone | otp | details | verified | won
+  const [userType, setUserType] = useState(startVerified ? "new" : init.userType); // new | existing
   const [lookupReward, setLookupReward] = useState(init.lookupReward);
   const [reward, setReward] = useState(init.reward);
-  const [mobile, setMobile] = useState(() => init.mobile || (demo ? "" : cleanPhoneInput(String(initialMobile || "")).slice(-10)));
+  const [mobile, setMobile] = useState(() => init.mobile || (demo ? "" : startMobile));
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtpDigits] = useState(EMPTY_OTP);
@@ -410,7 +413,7 @@ export function ScratchCardAuth({
   };
   const [timer, setTimer] = useState(init.timer);
   const [loading, setLoading] = useState(false);
-  const [mobileVerified, setMobileVerified] = useState(init.mobileVerified);
+  const [mobileVerified, setMobileVerified] = useState(startVerified || init.mobileVerified);
   const [loggedIn, setLoggedIn] = useState(false);
   const [scratching, setScratching] = useState(false);
   const [revealed, setRevealed] = useState(init.revealed);
@@ -646,7 +649,11 @@ export function ScratchCardAuth({
         await completeLogin(regData, { isSignup: true, mobile, email: email.trim(), name: fullName.trim() });
       }
     } catch (err) {
-      if (mobileVerified) toast.error(friendlyError(err.message));
+      if (mobileVerified) {
+        toast.error(friendlyError(err.message));
+        // Too long since the OTP: the backend wants the number verified again.
+        if (/verify your mobile number/i.test(err.message || "")) editNumber();
+      }
       else setOtpError(err.message || "Invalid or expired OTP");
     } finally {
       setLoading(false);
