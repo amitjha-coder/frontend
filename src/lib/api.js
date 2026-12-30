@@ -134,21 +134,15 @@ export const sendOtpApi = (mobile) =>
 
 /* ================= VERIFY OTP ================= */
 
-// Proof from verify-otp that a new customer's number was confirmed; registerCustomer sends it back.
-let phoneProof = null; // { mobile, token }
-
 // `extra` carries optional flags such as { rewardSource: "scratch_card" },
 // which makes the backend return the customer's signup reward with the login.
-export const verifyOtpApi = async (mobile, otp, sessionId = null, extra = {}) => {
+export const verifyOtpApi = (mobile, otp, sessionId = null, extra = {}) => {
   const sourcePage = typeof window !== 'undefined' ? window.location.pathname : '/';
   const finalSessionId = sessionId || (typeof window !== 'undefined' ? localStorage.getItem("cart_session_id") : null);
-  const e164 = toE164(mobile) || mobile;
-  const data = await apiFetch("/api/auth/verify-otp", {
+  return apiFetch("/api/auth/verify-otp", {
     method: "POST",
-    body: JSON.stringify({ ...extra, mobile: e164, otp, canCompleteProfile: true, sessionId: finalSessionId, sourcePage, conv_exp_log: getConvExpLog() }),
+    body: JSON.stringify({ ...extra, mobile: toE164(mobile) || mobile, otp, canCompleteProfile: true, sessionId: finalSessionId, sourcePage, conv_exp_log: getConvExpLog() }),
   });
-  phoneProof = data?.phoneToken ? { mobile: e164, token: data.phoneToken } : null;
-  return data;
 };
 
 // Finishes a login that verify-otp answered with PROFILE_REQUIRED (store account
@@ -266,14 +260,12 @@ export const checkCustomerApi = (payload) =>
 export const registerCustomer = (payload) => {
   const sourcePage = typeof window !== 'undefined' ? window.location.pathname : '/';
   const sid = payload.sessionId || (typeof window !== 'undefined' ? localStorage.getItem("cart_session_id") : null);
-  const e164 = toE164(payload.mobile) || payload.mobile;
   return apiFetch("/api/auth/register", {
     method: "POST",
     body: JSON.stringify({ 
       ...payload, 
       sessionId: sid,
-      mobile: e164,
-      ...(phoneProof?.mobile === e164 ? { phoneToken: phoneProof.token } : {}),
+      mobile: toE164(payload.mobile) || payload.mobile,
       sourcePage,
       conv_exp_log: getConvExpLog()
     }),
@@ -403,15 +395,6 @@ export const fetchCustomerAddresses = (accessToken) => {
   return apiFetch("/api/customer/addresses", {
     headers: { "Authorization": `Bearer ${accessToken}` }
   });
-};
-
-// Latest address Nitro holds for the signed-in customer's OTP-verified number, or null.
-export const fetchNitroAddress = async (accessToken) => {
-  const data = await apiFetch("/api/nitro/address", {
-    headers: { "Authorization": `Bearer ${accessToken}` },
-    suppressErrorLog: true,
-  });
-  return data?.address || null;
 };
 
 export const createCustomerAddress = ({ address, makeDefault = false }, accessToken) =>
