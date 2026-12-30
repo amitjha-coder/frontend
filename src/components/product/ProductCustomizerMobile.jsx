@@ -6,6 +6,12 @@ import { Play, X, ChevronRight } from "lucide-react";
 import { Sheet } from "react-modal-sheet";
 import { SizeGuideMobile } from "./SizeGuideMobile";
 import { useSelector } from "react-redux";
+import { formatSizeLabel } from "@/lib/metal";
+
+// Same look as the desktop pickers in ProductPageClient.
+const OPTION_SELECTED = "border-[#B77767] bg-[#FAF7F5]";
+const OPTION_IDLE = "border-gray-200 bg-white";
+const OPTION_FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1";
 
 export function ProductCustomizerMobile({
   activeColor,
@@ -84,6 +90,10 @@ export function ProductCustomizerMobile({
   const isRing = String(product?.type || product?.productType || "").toLowerCase().includes("ring");
   const showSizeGuide = hasSizeVariations && isRing;
 
+  // Inch sizes are not Indian ring sizes, so they do not take the "IND" suffix.
+  const sizeLabel = formatSizeLabel(selectedSize);
+  const selectedSizeLabel = /inch/i.test(sizeLabel) ? sizeLabel : `${sizeLabel} IND`;
+
   const canCustomize = combinations.length > 1 || hasSizeVariations;
 
   return (
@@ -130,7 +140,7 @@ export function ProductCustomizerMobile({
             <>
               <div className="w-px h-4 bg-gray-300"></div>
               <div className="text-sm font-medium text-gray-900">
-                Size : {selectedSize} IND
+                Size : {selectedSizeLabel}
               </div>
             </>
           )}
@@ -153,23 +163,23 @@ export function ProductCustomizerMobile({
             <Sheet.Content>
               <div className="px-6 pb-8 flex flex-col h-full">
                 <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-                  <h2 className="text-lg font-bold">Customize</h2>
-                  <button onClick={() => setIsOpen(false)} className="p-2">
-                    <X size={20} className="text-gray-400" />
+                  <h2 className="text-lg font-semibold text-black">Customize</h2>
+                  <button type="button" aria-label="Close" onClick={() => setIsOpen(false)} className="p-2 -mr-2">
+                    <X size={20} className="text-gray-700" />
                   </button>
                 </div>
 
-                <div className="mt-6 space-y-8 overflow-y-auto custom-scrollbar flex-1 pr-1">
-                  <div className="flex items-center justify-start gap-4 mb-6">
-                    <span className="text-2xl font-bold">&#8377;{currentPrice}</span>
-                    <span className="text-lg text-gray-500 line-through font-medium">&#8377;{currentComparePrice}</span>
+                <div className="pt-5 space-y-6 overflow-y-auto flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-2xl leading-tight font-bold text-black">&#8377;{currentPrice}</span>
+                    <span className="text-[1.375rem] leading-tight font-medium text-[#909090] line-through decoration-1">&#8377;{currentComparePrice}</span>
                   </div>
                   {/* Gold Selection */}
                   {combinations.length > 1 && (
                     <div className="space-y-4">
-                      <h4 className="text-sm font-bold uppercase tracking-wider">
+                      <h4 className="text-[0.9375rem] font-semibold text-black">
                         Select Gold Color & Karat:{" "}
-                        <span className="text-gray-600 normal-case font-medium ml-1">
+                        <span className="text-gray-700 font-medium ml-1">
                           {activeKarat} {activeColor?.includes("-") ? activeColor.replace(" Gold", "") : activeColor}
                         </span>
                       </h4>
@@ -179,28 +189,26 @@ export function ProductCustomizerMobile({
                         const isActive = normalize(activeColor) === normalize(metal) && normalize(activeKarat) === normalize(karat);
 
                         return (
-                          <div
+                          <button
+                            type="button"
+                            aria-pressed={isActive}
                             key={`${karat}-${metal}`}
                             onClick={() => handleGoldSelection(metal, karat)}
-                            className={`border rounded py-3 px-2 cursor-pointer relative flex flex-col items-center gap-3 transition-all ${
-                              isActive
-                                ? "border-black bg-white ring-1 ring-black shadow-sm"
-                                : "border-gray-200 bg-[#F9F9F9]"
-                            }`}
+                            className={`border rounded py-3 px-2 cursor-pointer relative flex flex-col items-center gap-2.5 transition-colors ${OPTION_FOCUS} ${isActive ? OPTION_SELECTED : OPTION_IDLE}`}
                           >
                             {isColorInStock(metal, karat) && (
-                              <span className="absolute top-2 left-2 w-1.5 h-1.5 rounded-full bg-[#2DB36F]"></span>
+                              <span className="absolute top-2 left-2 w-1.5 h-1.5 rounded-full bg-[#2DB36F]"><span className="sr-only">In stock</span></span>
                             )}
-                            <div
-                              className={`w-7 h-7 rounded-full border border-gray-100 shadow-inner`}
+                            <span
+                              className="w-7 h-7 rounded-full ring-1 ring-black/5 shadow-inner"
                               style={{ background: getGoldColor(metal) }}
-                            ></div>
-                            <div className="text-[11px] text-center text-black leading-tight uppercase font-bold flex flex-col gap-0.5">
-                              <span>{parseInt(String(karat).replace(/\D/g, ""), 10)}KT</span>
-                              <span>{metal.includes("-") ? metal.replace(" Gold", "") : metal}</span>
-                            </div>
-
-                          </div>
+                              aria-hidden="true"
+                            />
+                            <span className="text-center leading-tight uppercase flex flex-col gap-1">
+                              <span className="text-sm text-black font-semibold">{parseInt(String(karat).replace(/\D/g, ""), 10)}KT</span>
+                              <span className={`text-xs font-medium ${isActive ? "text-black" : "text-gray-800"}`}>{metal.includes("-") ? metal.replace(" Gold", "") : metal}</span>
+                            </span>
+                          </button>
                         );
                       })}
                       </div>
@@ -211,10 +219,10 @@ export function ProductCustomizerMobile({
                   {hasRealSizes && (
                       <div className="space-y-4 pb-4">
                         <div className="flex justify-between items-center">
-                          <h4 className="text-sm font-bold uppercase tracking-wider">
+                          <h4 className="text-[0.9375rem] font-semibold text-black">
                             Select {(product.type || product.productType || "").replace(/s$/, "")} Size:{" "}
-                            <span className="text-gray-600 normal-case font-medium ml-1">
-                              {selectedSize} IND
+                            <span className="text-gray-700 font-medium ml-1">
+                              {selectedSizeLabel}
                             </span>
                           </h4>
                         </div>
@@ -225,16 +233,18 @@ export function ProductCustomizerMobile({
                             return (
                               <button
                                 key={`size-${sizeStr}`}
+                                type="button"
+                                aria-pressed={sizeStr === selectedSize}
                                 onClick={() => handleSizeSelection(sizeStr)}
-                                className={`relative border rounded h-12 flex items-center justify-center text-sm transition-all ${
+                                className={`relative border rounded h-11 px-0.5 flex items-center justify-center text-sm text-black transition-colors ${OPTION_FOCUS} ${
                                   sizeStr === selectedSize
-                                    ? "border-black bg-white ring-1 ring-black font-bold"
-                                    : "border-gray-200 bg-[#F9F9F9] font-medium"
+                                    ? `${OPTION_SELECTED} font-semibold`
+                                    : `${OPTION_IDLE} font-medium`
                                 }`}
                               >
-                                {sizeStr}
+                                {formatSizeLabel(sizeStr)}
                                 {inStock && (
-                                  <span className="absolute top-1.5 left-1.5 w-1.5 h-1.5 bg-[#2DB36F] rounded-full"></span>
+                                  <span className="absolute top-1.5 left-1.5 w-1.5 h-1.5 bg-[#2DB36F] rounded-full"><span className="sr-only">In stock</span></span>
                                 )}
                               </button>
                             );
@@ -245,7 +255,7 @@ export function ProductCustomizerMobile({
                     )}
                 </div>
                 
-                <div className="pt-6 pb-2">
+                <div className="pt-4 pb-2">
                    <button 
                     onClick={() => setIsOpen(false)}
                     className="w-full py-4 bg-primary text-white rounded font-bold text-sm uppercase tracking-widest"

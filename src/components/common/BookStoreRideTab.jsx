@@ -42,10 +42,10 @@ export default function BookStoreRideTab() {
       rel="noopener noreferrer"
       onClick={handleClick}
       aria-label="Book a store ride on WhatsApp"
-      // Base on Figma (37.63 x 142.44, #FFEFE9, left radius 10.75px). Height
+      // Base on Figma (37.63 x 142.44, #FFEFE9, left radius 4px like the rest of the site). Height
       // comes from equal top/bottom padding so the icon and text sit evenly
       // inside the pill at every size.
-      className="fixed right-0 top-[165px] md:top-[161px] 2xl:top-[185px] z-40 flex flex-col items-center gap-2 md:gap-2.5 w-[34px] md:w-[38px] 2xl:w-[42px] py-3 md:py-3.5 2xl:py-4 rounded-l-[10px] md:rounded-l-[10.75px] 2xl:rounded-l-[12px] bg-[#FFEFE9] shadow-[-2px_2px_10px_rgba(90,65,63,0.18)] transition-colors duration-300 hover:bg-[#FBE2D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="fixed right-0 top-[165px] md:top-[161px] 2xl:top-[185px] z-40 flex flex-col items-center gap-[10px] md:gap-[12px] w-[32px] md:w-[36px] 2xl:w-[40px] py-[14px] md:py-[16px] 2xl:py-[18px] rounded-l-[4px] bg-[#FFEFE9] shadow-[-2px_2px_12px_rgba(90,65,63,0.12)] transition-colors duration-300 hover:bg-[#FBE2D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       {/* The CDN SVG is drawn in white, so it is used as a mask and filled
           with the brand cocoa (#5A413F) to match the text. */}
@@ -63,8 +63,8 @@ export default function BookStoreRideTab() {
           maskPosition: "center",
         }}
       />
-      {/* Figtree Medium, uppercase, cocoa #5A413F (Figma desktop size 12.54px) */}
-      <span className="font-figtree text-[11px] md:text-[12.54px] 2xl:text-sm font-medium uppercase tracking-normal text-primary [writing-mode:vertical-rl] rotate-180 whitespace-nowrap leading-none">
+      {/* Figtree SemiBold, uppercase, cocoa #5A413F. Lightly spaced so the vertical capitals stay readable. */}
+      <span className="font-figtree text-[11px] md:text-[12px] 2xl:text-[13px] font-semibold uppercase tracking-[0.02em] text-primary [writing-mode:vertical-rl] rotate-180 whitespace-nowrap leading-none">
         Book Store Ride
       </span>
     </a>

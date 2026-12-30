@@ -10,10 +10,10 @@ const ROTATE_MS = 2600;
 // product page and the checkout cart behave identically.
 const VARIANTS = {
   product: {
-    pill: "w-fit rounded-card px-2 py-0.5 lg:px-2.5 lg:py-1 max-[374px]:px-1.5",
+    pill: "w-fit rounded-[4px] px-2 py-1 max-[374px]:px-1.5",
     spacer: "basis-[4px] max-w-[8px]",
-    icon: "h-3 w-auto lg:h-[14px] max-[374px]:h-2.5",
-    text: "font-figtree font-semibold tracking-tight text-[10px] lg:text-sm max-[374px]:text-[9px]",
+    icon: "h-[10px] w-auto lg:h-[11px] max-[374px]:h-[9px]",
+    text: "font-figtree font-semibold tracking-tight text-[10px] min-[375px]:text-[11px] lg:text-[0.8125rem]",
   },
   cart: {
     pill: "w-fit rounded-card px-3 py-1.5 backdrop-blur-sm max-w-[calc(100%-16px)]",

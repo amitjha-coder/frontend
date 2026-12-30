@@ -137,37 +137,37 @@ export default function AtcBar({
       {/* ── Sticky Top Bar (atcBar) ── */}
       <div
         className={cn(
-          "atcBar fixed top-0 left-0 w-full bg-white z-[100] border-b border-gray-100 transition-all duration-500 transform shadow-sm px-4 lg:px-17 py-3",
+          "atcBar fixed top-0 left-0 w-full bg-white z-[100] rounded-b-[4px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none transform shadow-[0_6px_24px_rgba(90,65,63,0.10)] px-4 lg:px-17 py-3",
           isTopVisible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
         )}
       >
         <div className="max-w-480 mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
-            <div className="relative w-12 h-12 rounded-sm overflow-hidden bg-gray-50 shrink-0">
+          <div className="flex items-center gap-3.5 flex-1 min-w-0">
+            <div className="relative w-14 h-14 rounded-[4px] overflow-hidden bg-[#FAF7F5] shrink-0">
               <Image
                 src={getValidSrc(activeVariant?.image || product?.featuredImage || product?.images?.[0])}
                 alt={product?.title || "Product"}
                 fill
                 unoptimized={String(getValidSrc(activeVariant?.image || product?.featuredImage || product?.images?.[0])).includes("cdn.shopify.com") || String(getValidSrc(activeVariant?.image || product?.featuredImage || product?.images?.[0])).includes("myshopify.com")}
-                className="object-contain p-1"
+                className="object-contain p-1 mix-blend-multiply"
               />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-black truncate leading-tight">
+              <h3 className="text-sm font-medium text-gray-800 truncate leading-tight">
                 {product?.title}
               </h3>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-base font-bold text-black">
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-[1.375rem] font-semibold text-black leading-tight">
                   ₹{formatPrice(currentPrice)}
                 </span>
                 {comparePrice > currentPrice && (
-                  <span className="text-xs text-gray-400 line-through font-medium">
+                  <span className="text-[1.25rem] leading-tight font-medium text-[#909090] line-through decoration-1">
                     ₹{formatPrice(comparePrice)}
                   </span>
                 )}
                 {discount > 0 && (
-                  <span className="text-xs font-bold text-[#2DB36F] flex items-center ml-1">
-                    <span className="mr-0.5">↓</span>{discount}%
+                  <span className="text-sm font-semibold text-[#189351]">
+                    {discount}% OFF
                   </span>
                 )}
               </div>
@@ -178,9 +178,9 @@ export default function AtcBar({
             {isBYJ ? (
               <Button
                 asChild
-                className="h-14 px-10 text-sm font-bold bg-primary hover:bg-accent text-white rounded-sm transition-colors uppercase tracking-wider min-w-40 flex items-center justify-center"
+                className="h-12 px-12 text-base font-semibold bg-primary hover:bg-accent text-white rounded-[4px] transition-colors min-w-60 flex items-center justify-center"
               >
-                <Link href="/build-your-jewelry">BUILD YOUR JEWELRY</Link>
+                <Link href="/build-your-jewelry">Build Your Jewelry</Link>
               </Button>
             ) : (
               <>
@@ -190,16 +190,16 @@ export default function AtcBar({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => handleStoresNearbyClick("desktop")}
-                  className="hidden lg:flex h-14 px-6 items-center justify-center gap-2 border border-primary text-primary font-bold text-sm rounded-sm uppercase tracking-wider whitespace-nowrap hover:bg-primary/5 transition-colors"
+                  className="hidden lg:flex h-12 px-7 items-center justify-center gap-2 border border-primary text-primary font-semibold text-base rounded-[4px] whitespace-nowrap hover:bg-primary/5 transition-colors"
                 >
-                  <StoreIcon size={16} />
-                  <span>STORES NEARBY</span>
+                  <StoreIcon size={18} aria-hidden="true" />
+                  <span>Stores Nearby</span>
                 </a>
 
                 <Button
                   onClick={() => onAddToCart("header sticky cta")}
                   disabled={addingToCart}
-                  className="h-14 px-10 text-sm font-bold bg-primary hover:bg-accent text-white rounded-sm transition-colors uppercase tracking-wider min-w-40 relative overflow-hidden gold-shimmer"
+                  className="h-12 px-12 text-base font-semibold bg-primary hover:bg-accent text-white rounded-[4px] transition-colors min-w-60 relative overflow-hidden gold-shimmer"
                 >
                   {addingToCart ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -213,19 +213,21 @@ export default function AtcBar({
                       >
                         <CartSvg />
                       </motion.span>
-                      <span>ADD TO CART</span>
+                      <span>Add to Cart</span>
                     </span>
                   )}
                 </Button>
 
                 <div className="hidden xl:flex items-center gap-2">
-                  <Button asChild className="h-14 w-14 border border-accent text-accent rounded-sm flex items-center justify-center bg-white hover:bg-[#FFF5F5] transition-colors">
+                  <Button asChild className="h-12 w-12 border border-primary text-primary rounded-[4px] flex items-center justify-center bg-white hover:bg-primary/5 transition-colors">
                     <a
                       href={`https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
                         `Hi, I'd like to book a free home trial for ${product?.title || ""}${productUrl ? ` ${productUrl}` : ""}`
                       )}&type=phone_number&app_absent=0`}
                       target="_blank"
                       rel="noopener noreferrer"
+                      title="Try at Home"
+                      aria-label="Try at Home"
                       onClick={() => {
                         pushPromoClick({
                           promo_id: activeVariant?.sku || String(activeVariant?.id || product?.id || ""),
@@ -242,7 +244,7 @@ export default function AtcBar({
                         });
                       }}
                     >
-                      <Home size={20} />
+                      <Home className="size-[18px]" aria-hidden="true" />
                     </a>
                   </Button>
                 </div>
@@ -253,7 +255,9 @@ export default function AtcBar({
       </div>
 
       {/* ── Sticky Bottom Bar (atc-2) ── */}
+      {/* FloatingActionButton and BackToTop lift themselves while this is "open". */}
       <div
+        data-bottom-bar={isBottomVisible ? "open" : "closed"}
         className={cn(
           "atc-2 fixed bottom-0 left-0 w-full z-[40] transition-all duration-300 transform pointer-events-none",
           isBottomVisible ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
@@ -263,23 +267,23 @@ export default function AtcBar({
           {/* Desktop Layout */}
           <div className="hidden lg:grid lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_420px] 2xl:grid-cols-[1fr_530px] gap-10">
             <div className="hidden lg:block"></div>
-            <div className="pointer-events-auto bg-white border border-gray-100 rounded-sm p-3 flex items-center gap-2 w-full">
+            <div className="pointer-events-auto bg-white rounded-t-[4px] shadow-[0_-6px_24px_rgba(90,65,63,0.10)] p-3 flex items-center gap-3 w-full">
               {!isBYJ && (
                 <a
                   href={storesNearbyWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => handleStoresNearbyClick("desktop")}
-                  className="h-14 flex-1 border border-primary text-primary font-semibold text-base rounded-sm flex items-center justify-center gap-2 whitespace-nowrap px-2 hover:bg-accent/5 transition-colors uppercase"
+                  className="h-12 flex-1 border border-primary text-primary font-semibold text-[0.9375rem] tracking-wide rounded-[4px] flex items-center justify-center gap-2 whitespace-nowrap px-2 hover:bg-primary/5 transition-colors uppercase"
                 >
-                  <StoreIcon size={16} />
+                  <StoreIcon size={18} aria-hidden="true" />
                   <span>STORES NEARBY</span>
                 </a>
               )}
               <button
                 onClick={() => onAddToCart("bottom sticky cta")}
                 disabled={addingToCart}
-                className="h-14 flex-[1.5] bg-primary text-white font-semibold text-base rounded-sm flex items-center justify-center gap-2 disabled:opacity-70 hover:bg-[#8F5D5D] transition-colors relative overflow-hidden shimmer-btn"
+                className="h-12 flex-[1.5] bg-primary text-white font-semibold text-[0.9375rem] tracking-wide rounded-[4px] flex items-center justify-center gap-2 disabled:opacity-70 hover:bg-accent transition-colors relative overflow-hidden shimmer-btn"
               >
                 {addingToCart ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -312,7 +316,7 @@ export default function AtcBar({
                   offer_price: Number(activeVariant?.compareAtPrice || activeVariant?.price || 0),
                 });
               }}
-              className="h-14 aspect-square bg-white shadow-md border border-zinc-100 rounded-sm flex items-center justify-center shrink-0"
+              className="h-14 aspect-square bg-white shadow-md border border-zinc-100 rounded-[4px] flex items-center justify-center shrink-0"
             >
               <div className="relative w-7 h-7">
                 <Image loader={shopifyLoader} src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/whatsapp_2eb7b2b4-f6af-4848-893e-8de612c3e6cb.png?v=1782542639" alt="WhatsApp" fill className="object-contain" />
@@ -326,7 +330,7 @@ export default function AtcBar({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => handleStoresNearbyClick("mobile")}
-                className="h-14 flex-1 border border-primary text-primary font-bold text-[13px] rounded-sm flex items-center justify-center gap-1.5 whitespace-nowrap px-2"
+                className="h-14 flex-1 border border-primary text-primary font-bold text-[13px] rounded-[4px] flex items-center justify-center gap-1.5 whitespace-nowrap px-2"
               >
                 <StoreIcon size={15} />
                 <span>STORES</span>
@@ -337,7 +341,7 @@ export default function AtcBar({
             <button
               onClick={() => onAddToCart("bottom sticky cta")}
               disabled={addingToCart}
-              className="h-14 flex-[1.5] bg-primary text-white font-semibold text-sm rounded-sm flex items-center justify-center gap-2 disabled:opacity-70 hover:bg-[#8F5D5D] transition-colors relative overflow-hidden shimmer-btn"
+              className="h-14 flex-[1.5] bg-primary text-white font-semibold text-sm rounded-[4px] flex items-center justify-center gap-2 disabled:opacity-70 hover:bg-[#8F5D5D] transition-colors relative overflow-hidden shimmer-btn"
             >
               {addingToCart ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

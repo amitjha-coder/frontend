@@ -20,7 +20,7 @@ export default function DgrpPdpBanner({
       role="button"
       tabIndex={0}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onClick?.()}
-      className="group relative flex w-full flex-col sm:flex-row cursor-pointer select-none items-stretch overflow-hidden rounded-[8px] bg-[#FBF3EA] shadow-xs transition-all duration-200 hover:shadow-sm active:scale-[0.995]"
+      className="group relative flex w-full flex-col sm:flex-row cursor-pointer select-none items-stretch overflow-hidden rounded-[8px] bg-[#FEF5F1] shadow-xs transition-all duration-200 hover:shadow-sm active:scale-[0.995]"
     >
       {/* Left Voucher Body */}
       <div className="flex flex-1 items-center gap-3 p-3.5 min-w-0">
@@ -82,7 +82,7 @@ export default function DgrpPdpBanner({
       {/* Perforated Coupon Stub. Mobile: a tear-off strip under the text with a "View plan →" link,
           so it does not compete with the dark ADD TO CART button below it. From sm up: the right-hand
           stub with the filled button, as before. */}
-      <div className="flex flex-col items-stretch sm:items-center justify-center border-t-[1.5px] sm:border-t-0 sm:border-l-[1.5px] border-dashed border-[#D9BF9C] bg-[#F5E7D4]/60 px-3.5 sm:px-4 py-0 sm:py-3 sm:min-w-[104px] shrink-0 transition-colors group-hover:bg-[#F5E7D4]">
+      <div className="flex flex-col items-stretch sm:items-center justify-center border-t-[1.5px] sm:border-t-0 sm:border-l-[1.5px] border-dashed border-[#D9BF9C] bg-[#FEF5F1] px-3.5 sm:px-4 py-0 sm:py-3 sm:min-w-[104px] shrink-0">
         <button
           type="button"
           onClick={(e) => {

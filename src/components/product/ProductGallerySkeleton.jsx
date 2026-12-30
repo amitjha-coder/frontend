@@ -2,12 +2,12 @@
 
 export default function ProductGallerySkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-4 sticky animate-pulse w-full" style={{ top: "min(5rem, calc(100vh - 100% - 2rem))" }}>
+    <div className="grid grid-cols-2 gap-[12px] sticky animate-pulse w-full" style={{ top: "min(5rem, calc(100vh - 100% - 2rem))" }}>
       {/* Skeleton for 6 items (similar to typical gallery) */}
       {[1, 2, 3, 4, 5, 6].map((i) => (
         <div 
           key={i}
-          className="relative aspect-square rounded-lg overflow-hidden bg-gray-100"
+          className="relative aspect-square rounded-[4px] overflow-hidden bg-gray-100"
         >
           {/* Tag Skeletons for the first item */}
           {i === 1 && (

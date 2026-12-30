@@ -389,16 +389,17 @@ export default function ProductGallery({ media = [], title = "", activeColor = "
   return (
     <>
       {/* Desktop Gallery */}
-      <div ref={galleryRef} className="hidden lg:grid grid-cols-2 gap-4 sticky transition-all" style={{ top: stickyTop }}>
+      <div ref={galleryRef} className="hidden lg:grid grid-cols-2 gap-[12px] sticky transition-all" style={{ top: stickyTop }}>
         {sortedMedia.map((item, index) => {
           const isVideo = item.mediaContentType === "VIDEO" || item.mediaContentType === "EXTERNAL_VIDEO" || item.type === "VIDEO" || item.type === "EXTERNAL_VIDEO";
           const isFirst = index === 0;
 
           return (
+            // The hairline gives white-background photos the same edge as the rest.
             <div 
               key={`${item.url}-${index}`}
               onClick={() => openLightbox(index)}
-              className={`relative aspect-square rounded-lg overflow-hidden bg-[#F7F7F7] cursor-zoom-in group ${isFirst ? "col-span-1" : ""}`}
+              className={`relative aspect-square rounded-[4px] overflow-hidden bg-[#F7F7F7] cursor-zoom-in group after:absolute after:inset-0 after:rounded-[4px] after:border after:border-black/[0.06] after:pointer-events-none after:content-[''] ${isFirst ? "col-span-1" : ""}`}
             >
               {isVideo ? (
                 <video 
@@ -453,7 +454,7 @@ export default function ProductGallery({ media = [], title = "", activeColor = "
                         {displayLabels.map((label, index) => {
                           const isBrandBadge = label === "Eterna";
                           return (
-                            <span key={index} className={`w-fit px-3 py-1 font-figtree font-semibold text-sm leading-[1.6] capitalize rounded-card ${isBrandBadge ? "bg-[#B77767] text-white" : "bg-[#F1E4D1] text-black"}`}>{label}</span>
+                            <span key={index} className={`w-fit px-3 py-1 font-figtree font-semibold text-sm leading-[1.6] capitalize rounded-[4px] ${isBrandBadge ? "bg-[#B77767] text-white" : "bg-[#F1E4D1] text-black"}`}>{label}</span>
                           );
                         })}
                       </div>
@@ -474,8 +475,9 @@ export default function ProductGallery({ media = [], title = "", activeColor = "
               )}
 
               {isVideo && (
-                <div className="absolute bottom-4 left-4 bg-white/90 p-2 rounded-full">
-                  <Play size={14} fill="black" />
+                <div className="absolute bottom-4 left-4 w-[36px] h-[36px] flex items-center justify-center bg-white/95 backdrop-blur-sm rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.10)] pointer-events-none">
+                  {/* Nudged right: a triangle centred by its box looks off to the left. */}
+                  <Play size={14} fill="currentColor" className="text-[#1B1B1B] translate-x-[1px]" aria-hidden="true" />
                 </div>
               )}
 
@@ -490,16 +492,17 @@ export default function ProductGallery({ media = [], title = "", activeColor = "
                     });
                     onViewSimilar();
                   }}
-                  className={`absolute bottom-4 right-4 bg-white/95 backdrop-blur-sm rounded-full shadow-none border border-gray-100 hover:bg-gray-50 z-10 btn-peek-animation${peekSimilar ? " is-open" : ""}`}
+                  type="button"
+                  className="absolute bottom-4 right-4 z-10 h-[36px] px-[14px] inline-flex items-center gap-[6px] bg-white/95 backdrop-blur-sm rounded-full text-[#1B1B1B] shadow-[0_2px_8px_rgba(0,0,0,0.10)] whitespace-nowrap cursor-pointer transition-[background-color,box-shadow] hover:bg-white hover:shadow-[0_4px_14px_rgba(0,0,0,0.16)] outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <span className="btn-icon">
+                  <span className="w-[18px] h-[18px] shrink-0 [&>svg]:w-full [&>svg]:h-full">
                     <svg viewBox="5 5.55 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                       <path d="M11.4322 10.4118C11.4293 10.2235 11.5012 10.0417 11.6321 9.90627C11.763 9.77087 11.9422 9.69288 12.1305 9.6894L21.4657 9.52505C21.6544 9.5214 21.8368 9.59284 21.9728 9.72366C22.1088 9.85448 22.1872 10.034 22.1909 10.2226L22.4232 23.5881C22.4262 23.7767 22.3542 23.9588 22.223 24.0943C22.0917 24.2299 21.9121 24.3078 21.7234 24.3109L12.3883 24.4752C12.1998 24.4785 12.0177 24.4068 11.882 24.2759C11.7463 24.1451 11.668 23.9657 11.6645 23.7772L11.4322 10.4118Z" stroke="currentColor" strokeWidth="1.17241" strokeLinecap="round" strokeLinejoin="round"/>
                       <path d="M11.5349 11.5293L6.05123 12.9986C5.89057 13.0417 5.75356 13.1468 5.67029 13.2908C5.58702 13.4348 5.56428 13.606 5.60707 13.7667L8.65801 25.1594C8.70135 25.3201 8.80674 25.457 8.95101 25.5401C9.09527 25.6231 9.26661 25.6455 9.42735 25.6022L13.8263 24.4235" stroke="currentColor" strokeWidth="1.17241" strokeLinecap="round" strokeLinejoin="round"/>
                       <path d="M22.4632 11.5293L27.9468 12.9986C28.1075 13.0417 28.2445 13.1468 28.3278 13.2908C28.411 13.4348 28.4338 13.606 28.391 13.7667L25.34 25.1594C25.2967 25.3201 25.1913 25.457 25.047 25.5401C24.9028 25.6231 24.7314 25.6455 24.5707 25.6022L19.8192 24.3291" stroke="currentColor" strokeWidth="1.17241" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                   </span>
-                  <span className="btn-text">Similar Items</span>
+                  <span className="text-[13px] leading-none font-medium">Similar items</span>
                 </button>
               )}
             </div>
@@ -581,7 +584,7 @@ export default function ProductGallery({ media = [], title = "", activeColor = "
                 {displayLabels.map((label, index) => {
                   const isBrandBadge = label === "Eterna";
                   return (
-                    <span key={index} className={`w-fit px-2 py-0.5 font-figtree font-semibold text-xs leading-[1.4] capitalize rounded-card ${isBrandBadge ? "bg-[#B77767] text-white" : "bg-[#F1E4D1] text-black"}`}>{label}</span>
+                    <span key={index} className={`w-fit px-2 py-0.5 font-figtree font-semibold text-xs leading-[1.4] capitalize rounded-[4px] ${isBrandBadge ? "bg-[#B77767] text-white" : "bg-[#F1E4D1] text-black"}`}>{label}</span>
                   );
                 })}
               </div>
@@ -631,7 +634,7 @@ export default function ProductGallery({ media = [], title = "", activeColor = "
                     <path d="M22.4632 11.5293L27.9468 12.9986C28.1075 13.0417 28.2445 13.1468 28.3278 13.2908C28.411 13.4348 28.4338 13.606 28.391 13.7667L25.34 25.1594C25.2967 25.3201 25.1913 25.457 25.047 25.5401C24.9028 25.6231 24.7314 25.6455 24.5707 25.6022L19.8192 24.3291" stroke="currentColor" strokeWidth="1.17241" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 </span>
-                <span className="btn-text">Similar Items</span>
+                <span className="btn-text normal-case tracking-normal font-medium text-[13px]">Similar items</span>
               </button>
               )}
           </div>
@@ -703,15 +706,15 @@ export default function ProductGallery({ media = [], title = "", activeColor = "
                           thumbsSwiper.slideTo(index);
                         }
                       }}
-                      className={`group aspect-square relative rounded-[6px] overflow-hidden cursor-pointer transition-all duration-200 ${
+                      className={`group aspect-square relative rounded-[4px] overflow-hidden cursor-pointer transition-all duration-200 ${
                         isActive
                           ? 'border-[1.5px] border-[#5a413f] shadow-none bg-white'
                           : 'border border-[#eaeaea] hover:border-zinc-300 bg-[#FAFAFA]'
                       }`}
                     >
                       {isVideo ? (
-                        <div className="w-full h-full relative rounded-[6px] overflow-hidden">
-                          <LazyImage src={item.previewImage?.url || item.preview || item.url} alt={item.alt} fill className="object-cover transition-transform duration-300 group-hover:scale-105 rounded-[6px]" />
+                        <div className="w-full h-full relative rounded-[4px] overflow-hidden">
+                          <LazyImage src={item.previewImage?.url || item.preview || item.url} alt={item.alt} fill className="object-cover transition-transform duration-300 group-hover:scale-105 rounded-[4px]" />
                           <div className="absolute inset-0 flex items-center justify-center bg-black/15">
                             <div className="w-6 h-6 rounded-full bg-white/95 backdrop-blur-xs flex items-center justify-center shadow-sm">
                               <Play size={10} className="fill-zinc-900 text-zinc-900 ml-0.5" />
@@ -719,7 +722,7 @@ export default function ProductGallery({ media = [], title = "", activeColor = "
                           </div>
                         </div>
                       ) : (
-                        <LazyImage src={item.url} alt={item.alt} fill className="object-cover transition-transform duration-300 group-hover:scale-105 rounded-[6px]" />
+                        <LazyImage src={item.url} alt={item.alt} fill className="object-cover transition-transform duration-300 group-hover:scale-105 rounded-[4px]" />
                       )}
                     </div>
                   </SwiperSlide>

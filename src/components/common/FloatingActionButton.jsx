@@ -255,9 +255,9 @@ export default function FloatingActionButton() {
   const isCollectionPage = pathname.startsWith('/collections');
 
   return (
-    <div className={`fixed
+    <div data-fab-open={isFabOpen} className={`fixed transition-[bottom] duration-300
       ${isProductPage
-        ? 'bottom-22 md:bottom-22'
+        ? 'bottom-[24px] [body:has([data-bottom-bar=open])_&]:bottom-[92px] lg:[body:has([data-bottom-bar=open])_&]:bottom-[84px]'
         : isCollectionPage
           ? 'bottom-20 md:bottom-10'
           : STICKY_CTA_BAR_OFFSETS[pathname] || 'bottom-10'}

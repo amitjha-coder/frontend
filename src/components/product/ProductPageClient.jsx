@@ -9,13 +9,14 @@ import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
+  BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Star, Play, Info, Heart, Store, ChevronRight, Share2, Check, Copy, Loader2, X, ArrowRight, MapPin, Phone, Package, Coins, Zap, Send, Truck } from "lucide-react";
+import { Star, Play, Info, Heart, Store, ChevronRight, Share2, Check, Copy, Loader2, X, ArrowRight, MapPin, Phone, Package, Zap, Send, Truck } from "lucide-react";
 import { BadgeCheck } from "lucide-react";
 import PriceSavingsDetails from "@/components/product/PriceSavingsDetails";
 import ProductAccordion from "@/components/product/ProductAccordion";
@@ -896,7 +897,6 @@ function ProductPageView({
       })
       .catch((e) => console.warn("Failed to load local rates", e));
   }, []);
-  const shouldToastVariantChangeRef = useRef(false);
 
   // Gold coins / /collections/gold-coins detection (shared by Schemes & DGRP)
   const isGoldCoinProduct = useMemo(() => {
@@ -1077,6 +1077,13 @@ function ProductPageView({
   }, [localPincode, calculateDispatchDate, dispatch]);
 
   const pincodeInputRef = useRef(null);
+  // The SKU last copied, held briefly so its copy icon can show a tick.
+  const [copiedSku, setCopiedSku] = useState(null);
+  useEffect(() => {
+    if (!copiedSku) return;
+    const timer = setTimeout(() => setCopiedSku(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copiedSku]);
   const resetPincodeState = useCallback(() => {
     checkedPincodeRef.current = "";
     setLocalPincode("");
@@ -1484,17 +1491,17 @@ function ProductPageView({
     // Dashboard stock still loading: a placeholder instead of a stock line that
     // may flip a moment later.
     if (stockLoading) {
-      return <div className="h-[58px] lg:h-[66px] w-full rounded-lg bg-gray-100 animate-pulse" aria-hidden="true" />;
+      return <div className="h-[58px] lg:h-[66px] w-full rounded-[4px] bg-gray-100 animate-pulse" aria-hidden="true" />;
     }
     if (expressOpen) {
       return (
-        <div className="bg-[#ECF7F2] border border-[#189351] text-[#1C1810] px-3.5 py-3 flex items-center justify-between gap-3 rounded-lg">
-          <div className="flex items-start gap-2.5 min-w-0">
+        <div className="bg-[#ECF7F2] border border-[#189351] text-[#1C1810] px-3 sm:px-3.5 py-3 flex items-center justify-between gap-2 sm:gap-3 rounded-[4px]">
+          <div className="flex items-start gap-2 sm:gap-2.5 min-w-0">
             <Zap size={18} className="mt-0.5 shrink-0 fill-[#189351] text-[#189351]" aria-hidden="true" />
             <div className="min-w-0">
-              <div className="text-[0.875rem] lg:text-[0.95rem] leading-snug">
-                <strong className="font-bold text-[#189351]">In Stock</strong>
-                <span className="mx-1.5 text-[#1C1810]">•</span>
+              <div className="text-[0.8125rem] sm:text-[0.875rem] lg:text-[0.95rem] leading-snug">
+                <strong className="font-semibold text-[#189351]">In Stock</strong>
+                <span className="mx-1 sm:mx-1.5 text-[#1C1810]">•</span>
                 <strong className="font-semibold text-[#1C1810]">{expressCheck.deliveryHours}-Hour Express Delivery</strong>
               </div>
               <div className="text-[0.76rem] lg:text-[0.825rem] text-[#15803D] mt-0.5 leading-snug">
@@ -1511,16 +1518,16 @@ function ProductPageView({
       );
     }
     return isCentralInStock ? (
-      <div className="bg-[#ECF7F2] border border-[#189351] text-[#1C1810] rounded-lg overflow-hidden">
-        <div className="px-3.5 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5 min-w-0">
+      <div className="bg-[#ECF7F2] border border-[#189351] text-[#1C1810] rounded-[4px] overflow-hidden">
+        <div className="px-3 sm:px-3.5 py-3 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-start gap-2 sm:gap-2.5 min-w-0">
             <Truck size={18} className="mt-0.5 shrink-0 text-[#189351]" aria-hidden="true" />
             <div className="min-w-0">
-              <div className="text-[0.875rem] lg:text-[0.95rem] leading-snug">
+              <div className="text-[0.8125rem] sm:text-[0.875rem] lg:text-[0.95rem] leading-snug">
                 {dispatchLine.enabled && (eddEstimate || dispatchLine.pdpHeadline) ? (
                   <>
-                    <strong className="font-bold text-[#189351]">In Stock</strong>
-                    <span className="mx-1.5 text-[#1C1810]">•</span>
+                    <strong className="font-semibold text-[#189351]">In Stock</strong>
+                    <span className="mx-1 sm:mx-1.5 text-[#1C1810]">•</span>
                     <strong className="font-semibold text-[#1C1810]">
                       {eddEstimate ? eddEstimate.headline : dispatchLine.headline}
                     </strong>
@@ -1531,9 +1538,15 @@ function ProductPageView({
               </div>
               {dispatchLine.enabled && (
                 <div className="text-[0.76rem] lg:text-[0.825rem] text-[#15803D] mt-0.5 leading-snug">
-                  {eddEstimate
-                    ? `${dispatchLine.headline} · Safe & insured`
-                    : `${dispatchLine.tooltipText || "Safe & insured delivery"}`}
+                  {/* Phones get the short wording so each line fits. */}
+                  {eddEstimate ? (
+                    <>{dispatchLine.headline}<span className="hidden sm:inline"> · Safe &amp; insured</span></>
+                  ) : (
+                    <>
+                      <span className="sm:hidden">Safe &amp; insured delivery</span>
+                      <span className="hidden sm:inline">{dispatchLine.tooltipText || "Safe & insured delivery"}</span>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -1548,7 +1561,7 @@ function ProductPageView({
         </div>
         {/* Outside the order hours: the normal estimate stays, plus when 6-hour delivery is back. */}
         {expressStore && (
-          <div className="flex items-start gap-1.5 lg:gap-2 border-t border-[#189351]/25 bg-white/60 px-3.5 py-2 text-xs lg:text-sm">
+          <div className="flex items-start gap-1.5 lg:gap-2 border-t border-[#189351]/25 bg-white/60 px-3 sm:px-3.5 py-2 text-xs lg:text-sm">
             <Zap size={14} className="mt-0.5 shrink-0 fill-[#189351] text-[#189351]" aria-hidden="true" />
             <span>
               <strong className="font-semibold">Get it in {expressCheck.deliveryHours} hours</strong> • Order {expressOpensAt}
@@ -1557,15 +1570,15 @@ function ProductPageView({
         )}
       </div>
     ) : (
-      <div className="bg-amber-50 border border-amber-200 text-[#1C1810] rounded-lg px-3.5 py-3 flex items-center justify-between gap-3">
-        <div className="flex items-start gap-2.5 min-w-0">
+      <div className="bg-amber-50 border border-amber-200 text-[#1C1810] rounded-[4px] px-3 sm:px-3.5 py-3 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-start gap-2 sm:gap-2.5 min-w-0">
           <Package size={18} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
           <div className="min-w-0">
-            <div className="text-[0.875rem] lg:text-[0.95rem] leading-snug">
-              <strong className="font-bold text-amber-700">Made to Order</strong>
+            <div className="text-[0.8125rem] sm:text-[0.875rem] lg:text-[0.95rem] leading-snug">
+              <strong className="font-semibold text-amber-700">Made to Order</strong>
               {dispatchLine.enabled && (eddEstimate || dispatchLine.text) && (
                 <>
-                  <span className="mx-1.5 text-[#1C1810]">•</span>
+                  <span className="mx-1 sm:mx-1.5 text-[#1C1810]">•</span>
                   <strong className="font-semibold text-[#1C1810]">
                     {eddEstimate ? eddEstimate.headline : dispatchLine.text}
                   </strong>
@@ -1574,9 +1587,8 @@ function ProductPageView({
             </div>
             {dispatchLine.enabled && (
               <div className="text-[0.76rem] lg:text-[0.825rem] text-amber-800/80 mt-0.5 leading-snug">
-                {eddEstimate
-                  ? `${dispatchLine.text} · Safe & insured`
-                  : "Handcrafted for you · Safe & insured"}
+                {eddEstimate ? dispatchLine.text : "Handcrafted for you"}
+                <span className="hidden sm:inline"> · Safe &amp; insured</span>
               </div>
             )}
           </div>
@@ -2439,21 +2451,6 @@ function ProductPageView({
       })
       .catch((err) => console.error("Live price fetch failed", err));
   }, [activeVariant]);
-  // Toast notification on price update
-  useEffect(() => {
-    if (activeVariant && shouldToastVariantChangeRef.current) {
-      shouldToastVariantChangeRef.current = false;
-      toast.info(`Price updated: ₹${formatPrice(activeVariant.price)}${activeVariant.compare_price ? ` (was ₹${formatPrice(activeVariant.compare_price)})` : ''}`, {
-        position: "bottom-center",
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: false,
-        draggable: true,
-        theme: "light",
-      });
-    }
-  }, [activeVariant]);
 
   // Product View GTM Trigger
   useEffect(() => {
@@ -2541,7 +2538,6 @@ function ProductPageView({
   const handleGoldSelection = (metal, karat) => {
     if (metal === activeColor && karat === activeKarat) return;
 
-    shouldToastVariantChangeRef.current = true;
     setActiveColor(metal);
     setActiveKarat(karat);
 
@@ -2591,7 +2587,6 @@ function ProductPageView({
   const handleSizeSelection = (size) => {
     if (size === selectedSize) return;
 
-    shouldToastVariantChangeRef.current = true;
     setSelectedSize(size);
 
     const variant = findMatchingVariant(activeColor, activeKarat, size);
@@ -2903,18 +2898,18 @@ function ProductPageView({
       )}
       <div className="w-[100%] lg:w-full lg:max-w-480 mx-auto lg:px-17">
         {/* Breadcrumb */}
-        <Breadcrumb className="py-2 px-5 bg-[#f9f9f9] lg:bg-transparent lg:px-0 lg:py-5">
-          <BreadcrumbList className="flex-nowrap">
+        <Breadcrumb className="py-2 px-5 bg-[#f9f9f9] lg:bg-transparent lg:px-0 lg:py-4">
+          <BreadcrumbList className="flex-nowrap gap-1.5 sm:gap-2 text-[11px] lg:text-[0.8125rem] leading-normal font-medium">
             <BreadcrumbItem>
-              <BreadcrumbLink href="/collections" className="text-[10px] lg:text-sm font-medium tracking-[0.2px] text-black">Collections</BreadcrumbLink>
+              <BreadcrumbLink href="/collections" className="text-gray-600 hover:text-primary hover:underline underline-offset-4 whitespace-nowrap">Collections</BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator><ChevronRight className="w-[10px] h-[10px] lg:w-[14px] lg:h-[14px]" /></BreadcrumbSeparator>
+            <BreadcrumbSeparator className="shrink-0 text-gray-400 [&>svg]:size-3" />
             <BreadcrumbItem>
-              <BreadcrumbLink href={`/collections/${slugify(product.type)}`} className="text-[10px] lg:text-sm font-medium tracking-[0.2px] text-black whitespace-nowrap">{product.type}</BreadcrumbLink>
+              <BreadcrumbLink href={`/collections/${slugify(product.type)}`} className="text-gray-600 hover:text-primary hover:underline underline-offset-4 whitespace-nowrap">{product.type}</BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator><ChevronRight className="w-[10px] h-[10px] lg:w-[14px] lg:h-[14px]" /></BreadcrumbSeparator>
-            <BreadcrumbItem className="text-[10px] lg:text-sm font-medium tracking-[0.2px] text-[#5a413f] lg:text-gray-400 truncate line-clamp-1">
-              {product.title}
+            <BreadcrumbSeparator className="shrink-0 text-gray-400 [&>svg]:size-3" />
+            <BreadcrumbItem className="min-w-0">
+              <BreadcrumbPage className="truncate font-medium text-black">{product.title}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
@@ -2936,8 +2931,8 @@ function ProductPageView({
             <div className="space-y-4">
               {/* Title */}
               <div className="w-full">
-                <div className="space-y-3">
-                  <h1 className="text-xl font-bold leading-[1.2] tracking-tight">
+                <div className="space-y-[12px]">
+                  <h1 className="text-[1.0625rem] sm:text-lg lg:text-xl font-semibold leading-[1.25] lg:leading-[1.2] tracking-tight text-black">
                     {product.title}
                   </h1>
                   <div className="flex justify-between gap-2 items-center">
@@ -3000,7 +2995,7 @@ function ProductPageView({
                         if (parts.length === 0) return null;
 
                         return (
-                          <p className="font-figtree text-[10px] lg:text-sm font-medium text-gray-800 tracking-tight truncate">
+                          <p className="font-figtree text-[11px] min-[375px]:text-xs lg:text-sm font-medium text-gray-800 tracking-tight truncate">
                             {parts.join(" · ")}
                           </p>
                         );
@@ -3010,7 +3005,7 @@ function ProductPageView({
                     {/* Rating */}
                     {(reviewStats.count > 0) && (
                       <div
-                        className="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition-opacity"
+                        className="flex shrink-0 items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
                         onClick={() => handleSafeScroll(reviewsRef)}
                       >
                         <Star
@@ -3018,7 +3013,7 @@ function ProductPageView({
                           fill="currentColor"
                           className="text-amber-400"
                         />
-                        <span className="font-figtree text-[10px] lg:text-sm font-semibold text-gray-800 uppercase tracking-tight">
+                        <span className="font-figtree text-[11px] min-[375px]:text-xs lg:text-sm font-semibold text-gray-800 tracking-tight">
                           {parseFloat(reviewStats.average).toFixed(1)} ({reviewStats.count})
                         </span>
                       </div>
@@ -3029,28 +3024,30 @@ function ProductPageView({
 
               {/* Price */}
               <div className="w-full">
-                <div className="flex flex-row flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex flex-wrap items-center gap-2 md:gap-3">
-                    <span className="text-lg sm:text-xl md:text-2xl font-bold">&#8377;{formatPrice(currentPrice)}</span>
+                <div className="flex flex-row flex-wrap items-center justify-between gap-2 xl:gap-3">
+                  <div className="flex flex-wrap items-center gap-2 xl:gap-3">
+                    <span className="flex items-baseline gap-2">
+                      <span className="text-lg md:text-2xl leading-tight font-bold text-black">&#8377;{formatPrice(currentPrice)}</span>
+                      {currentComparePrice > currentPrice && (
+                        <span className="text-base md:text-[1.375rem] leading-tight font-medium text-[#909090] line-through decoration-1">
+                          &#8377;{formatPrice(currentComparePrice)}
+                        </span>
+                      )}
+                    </span>
                     {currentComparePrice > currentPrice && (
-                      <span className="text-sm sm:text-base md:text-lg text-gray-500 line-through font-medium">
-                        &#8377;{formatPrice(currentComparePrice)}
-                      </span>
-                    )}
-                    {currentComparePrice > currentPrice && (
-                      <span className="shrink-0 bg-gray-100 text-black text-xs sm:text-sm md:text-base font-semibold px-2.5 sm:px-3 py-1 rounded-full">
+                      <span className="shrink-0 bg-[#ECF7F2] text-[#189351] text-xs md:text-sm leading-none md:leading-none font-semibold px-2 py-1.5 rounded-[4px]">
                         {Math.round((1 - currentPrice / currentComparePrice) * 100)}% OFF
                       </span>
                     )}
                   </div>
                   <button
                     onClick={() => handleSafeScroll(productDetailsRef)}
-                    className="text-xs sm:text-sm font-semibold underline underline-offset-4 decoration-gray-300 hover:cursor-pointer sm:ml-auto whitespace-nowrap">
+                    className="text-xs sm:text-sm lg:max-xl:text-xs font-medium text-gray-800 underline underline-offset-4 decoration-gray-400 hover:text-black hover:decoration-black transition-colors hover:cursor-pointer sm:ml-auto whitespace-nowrap">
                     See Savings Breakup
                   </button>
                 </div>
 
-                <p className="text-xs sm:text-sm text-gray-400 font-medium tracking-tight mt-2">
+                <p className="text-xs lg:text-[0.8125rem] text-gray-500 font-medium mt-1">
                   Inclusive of all taxes.
                 </p>
               </div>
@@ -3085,10 +3082,10 @@ function ProductPageView({
                       <img
                         src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/basil_diamond-outline_1.png?v=1782295703"
                         alt="Diamond Discount"
-                        className="w-5 h-5 object-contain inline-block align-middle"
+                        className="w-[1.125rem] h-[1.125rem] object-contain"
                       />
                     ),
-                    text: <>You&apos;re saving flat <span className="font-bold text-black">{diamondDiscount}% OFF</span> on diamond prices.</>
+                    text: <>You&rsquo;re saving flat <span className="font-bold text-black">{diamondDiscount}% OFF</span> on diamond prices.</>
                   });
                 }
                 if (mcDiscount > 0) {
@@ -3097,10 +3094,10 @@ function ProductPageView({
                       <img
                         src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/image_3147_5.png?v=1782295698"
                         alt="Making Charges Discount"
-                        className="w-5 h-5 object-contain inline-block align-middle"
+                        className="w-[1.125rem] h-[1.125rem] object-contain"
                       />
                     ),
-                    text: <>You&apos;re saving flat <span className="font-bold text-black">{mcDiscount}% OFF</span> on making charges.</>
+                    text: <>You&rsquo;re saving flat <span className="font-bold text-black">{mcDiscount}% OFF</span> on making charges.</>
                   });
                 }
                 if (isGoldCoinEligible && goldCoinConfig.enabled) {
@@ -3113,22 +3110,27 @@ function ProductPageView({
                 if (slides.length === 0) return null;
 
                 return (
-                  <div className="w-full mt-4">
+                  <div className="mt-4 -mr-5 md:mr-0">
                     <Swiper
-                      spaceBetween={16}
+                      spaceBetween={12}
+                      slidesOffsetAfter={32}
                       slidesPerView={'auto'}
                       speed={1200}
                       grabCursor={true}
                       allowTouchMove={true}
                       touchStartPreventDefault={false}
                       loop={slides.length > 2}
-                      className="w-full"
+                      className="w-full md:[mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]"
                     >
                       {slides.map((slide, idx) => (
                         <SwiperSlide key={`promo-slide-${idx}`} style={{ width: 'auto', display: 'flex' }}>
-                          <div className="border-[0.0875rem] border-dashed border-[#E9DAC5] rounded-[0.25rem] px-[1rem] py-[0.5rem] flex items-center gap-2 bg-[#F1E4D14A] h-full w-fit whitespace-nowrap">
-                            <span className="text-base shrink-0">{slide.icon}</span>
-                            <p className="font-figtree font-medium text-[0.875rem] leading-[1.4] tracking-normal text-black whitespace-normal md:whitespace-nowrap">
+                          <div className="relative rounded-[0.25rem] px-3.5 py-2.5 flex items-center gap-2 bg-[#F1E4D14A] h-full w-fit whitespace-nowrap">
+                            {/* Drawn rather than a CSS dashed border, whose dashes are too short for the design. */}
+                            <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                              <rect x="0.5" y="0.5" style={{ width: "calc(100% - 1px)", height: "calc(100% - 1px)" }} rx="3.5" fill="none" stroke="#E9DAC5" strokeWidth="1" strokeDasharray="5 4.5" />
+                            </svg>
+                            <span className="flex items-center text-base leading-none shrink-0">{slide.icon}</span>
+                            <p className="font-figtree font-medium text-[0.8125rem] md:text-[0.875rem] leading-[1.4] tracking-normal text-black whitespace-normal md:whitespace-nowrap">
                               {slide.text}
                             </p>
                           </div>
@@ -3139,6 +3141,8 @@ function ProductPageView({
                 );
               })()}
             </div>
+
+            <Separator className="mt-4 bg-gray-200" />
 
             <div className="space-y-6 mt-4">
               {/* Mobile Customizer */}
@@ -3216,8 +3220,8 @@ function ProductPageView({
 
                   return (
                     <div className="space-y-3">
-                      <div className="text-base font-bold">
-                        Select Gold Color & Karat: <span className="text-gray-500 font-medium ml-1">{activeKarat} {activeColor?.includes("-") ? activeColor.replace(" Gold", "") : activeColor}</span>
+                      <div className="text-base font-semibold">
+                        Select Gold Color & Karat: <span className="text-gray-700 font-medium ml-1">{activeKarat} {activeColor?.includes("-") ? activeColor.replace(" Gold", "") : activeColor}</span>
                       </div>
                       <div className="grid grid-cols-3 gap-3">
                         {combinations.map(({ karat, metal }) => {
@@ -3260,7 +3264,7 @@ function ProductPageView({
                   {availableSizes.length > 0 && availableSizes[0] !== null && availableSizes[0] !== undefined && (
                     <>
                       <div className="flex justify-between items-center text-sm">
-                        <span className="font-semibold text-base">Select {(product.type || "").replace(/s$/, "")} Size: <span className="font-medium ml-1">{formatSizeLabel(selectedSize)} IND</span></span>
+                        <span className="font-semibold text-base">Select {(product.type || "").replace(/s$/, "")} Size: <span className="text-gray-700 font-medium ml-1">{formatSizeLabel(selectedSize)}{/inch/i.test(formatSizeLabel(selectedSize)) ? "" : " IND"}</span></span>
                         {String(product.type || "").toLowerCase().includes("ring") && (
                           <SizeGuideSheet product={product}>
                             <button
@@ -3309,20 +3313,22 @@ function ProductPageView({
                         </Dialog>
                       )}
 
-                      <div className={product.type === "Bracelets" ? 'grid grid-cols-[repeat(auto-fit,minmax(100px,1fr))] gap-4' : "grid grid-cols-7 gap-3"}>
+                      <div className={product.type === "Bracelets" ? 'grid grid-cols-[repeat(auto-fit,minmax(100px,1fr))] gap-3' : "grid grid-cols-7 gap-3"}>
                         {availableSizes.map(sizeStr => {
                           const inStock = isSizeInStock(sizeStr);
                           return (
                             <button
                               key={`size-${sizeStr}`}
+                              type="button"
+                              aria-pressed={sizeStr === selectedSize}
                               onClick={() => handleSizeSelection(sizeStr)}
-                              className={`relative border rounded h-10 px-0.5 flex items-center justify-center text-sm transition-all ${sizeStr === selectedSize
-                                ? "border-primary bg-white ring-1 ring-primary font-bold"
-                                : "border-gray-200 hover:border-primary font-normal"
+                              className={`relative border rounded h-11 px-0.5 flex items-center justify-center text-sm text-black cursor-pointer transition-colors ${OPTION_FOCUS} ${sizeStr === selectedSize
+                                ? `${OPTION_SELECTED} font-semibold`
+                                : `${OPTION_IDLE} font-medium`
                                 }`}
                             >
                               {formatSizeLabel(sizeStr)}
-                              {inStock && <span className="absolute top-1 left-1 w-1.5 h-1.5 bg-[#2DB36F] rounded-full"></span>}
+                              {inStock && <span className="absolute top-1.5 left-1.5 w-1.5 h-1.5 bg-[#2DB36F] rounded-full"><span className="sr-only">In stock</span></span>}
                             </button>
                           );
                         })}
@@ -3334,7 +3340,7 @@ function ProductPageView({
                 </div>
               </div>
 
-              <Separator />
+              <Separator className="bg-gray-200" />
             </div>
 
             <div className="space-y-2 mb-4">
@@ -3449,12 +3455,12 @@ function ProductPageView({
                   size="icon"
                   onClick={handleToggleWishlist}
                   disabled={wishlistLoading}
-                  className={`h-12 w-12 md:h-14 md:w-14 shrink-0 rounded bg-gray-50 hover:cursor-pointer ${isWishlisted ? "text-rose-500" : "text-black"}`}
+                  className={`h-12 w-12 md:h-14 md:w-14 shrink-0 rounded border-gray-200 bg-white shadow-none transition-colors hover:bg-white hover:border-gray-300 hover:cursor-pointer group/wish ${isWishlisted ? "text-rose-500" : "text-black"}`}
                 >
                   <Heart
                     size={24}
                     fill={isWishlisted ? "currentColor" : "none"}
-                    className={`${isWishlisted ? "text-rose-500" : "text-black"}`}
+                    className={`transition-colors ${isWishlisted ? "text-rose-500" : "text-black group-hover/wish:text-rose-500"}`}
                   />
                 </Button>
               </div>
@@ -3476,14 +3482,14 @@ function ProductPageView({
             <div ref={deliveryRef} className="space-y-4 mb-6">
               {/* Pincode & Delivery */}
               <div className="space-y-2.5 pt-1">
-                <h3 className="font-figtree text-[1.05rem] lg:text-[1.125rem] font-medium text-[#1C1810] tracking-normal">
+                <h3 className="font-figtree text-[0.9375rem] lg:text-[1.125rem] font-medium text-[#1C1810] tracking-normal">
                   Check delivery date &amp; availability
                 </h3>
-                <div className={`flex items-center justify-between gap-2.5 h-[3.5rem] bg-white border rounded-lg px-2.5 transition-colors ${deliveryInfo.status === "undeliverable" ? "border-red-300" : "border-[#E5E0DC] focus-within:border-[#5A413F]"}`}>
+                <div className={`flex items-center justify-between gap-2.5 h-[2.875rem] lg:h-[40px] 2xl:h-[2.875rem] bg-white border rounded-[4px] pl-2 pr-[3px] transition-colors ${deliveryInfo.status === "undeliverable" ? "border-red-300" : "border-[#E5E0DC] focus-within:border-[#5A413F]"}`}>
                   <div className="flex items-center gap-2.5 flex-1 min-w-0">
                     <span
                       aria-hidden="true"
-                      className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full transition-colors ${
                         deliveryInfo.status === "undeliverable"
                           ? "bg-red-50 text-red-500"
                           : hasConfirmedPincode
@@ -3491,15 +3497,15 @@ function ProductPageView({
                             : "bg-[#F6F5F3] text-[#7A726D]"
                       }`}
                     >
-                      <MapPin size={18} />
+                      <MapPin size={15} />
                     </span>
                     {hasConfirmedPincode ? (
                       <div className="flex items-baseline gap-2 min-w-0">
-                        <span className="font-figtree font-bold text-[0.975rem] text-[#1C1810] tracking-wide tabular-nums">
+                        <span className="font-figtree font-semibold text-sm lg:text-[0.975rem] text-[#1C1810] tracking-wide tabular-nums">
                           {localPincode}
                         </span>
                         {confirmedCity && (
-                          <span className="font-figtree text-[0.875rem] text-[#7A726D] truncate">
+                          <span className="font-figtree text-[0.8125rem] lg:text-[0.875rem] text-[#7A726D] truncate">
                             {confirmedCity}
                           </span>
                         )}
@@ -3545,7 +3551,7 @@ function ProductPageView({
                     }}
                     disabled={checkingPincode || locatingPincode}
                     aria-label={checkingPincode || locatingPincode ? "Checking pincode" : hasConfirmedPincode ? `Change pincode ${localPincode}` : undefined}
-                    className={`h-9 px-4 rounded-md text-xs font-figtree font-semibold uppercase tracking-wider shrink-0 transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5A413F] ${
+                    className={`self-stretch my-[3px] px-3.5 rounded-[4px] text-[11px] lg:text-xs font-figtree font-semibold uppercase tracking-wider shrink-0 transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5A413F] ${
                       hasConfirmedPincode
                         ? "border border-[#5A413F]/35 bg-white text-[#1C1810] hover:bg-[#F7F5F3]"
                         : "bg-[#543C38] text-white hover:bg-[#46302D]"
@@ -3557,7 +3563,7 @@ function ProductPageView({
                       "CHANGE"
                     ) : showLocateMeAction ? (
                       <>
-                        <MapPin size={14} />
+                        <MapPin size={13} />
                         LOCATE ME
                       </>
                     ) : (
@@ -3566,12 +3572,12 @@ function ProductPageView({
                   </button>
                 </div>
                 {deliveryInfo.status === "undeliverable" ? (
-                  <div role="alert" className="text-sm flex items-center gap-2 text-red-500">
+                  <div role="alert" className="text-[0.8125rem] lg:text-sm flex items-center gap-2 text-red-500">
                     <X size={16} className="shrink-0" />
                     <span className="font-medium">{deliveryMessage}</span>
                   </div>
                 ) : (hasConfirmedPincode || checkingPincode || locatingPincode) ? (
-                  <div className="text-sm flex items-center gap-2 text-[#1C1810]">
+                  <div className="text-[0.8125rem] lg:text-sm flex items-center gap-2 text-[#1C1810]">
                     {expressOpen ? (
                       <Zap size={15} className="fill-[#189351] text-[#189351] shrink-0" />
                     ) : (
@@ -3605,9 +3611,9 @@ function ProductPageView({
                     : "Lucira";
 
                 return (
-                  <div className="bg-[#FAFAFA] rounded-xl p-3.5 sm:p-4 space-y-3.5">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-lg bg-gray-200 relative overflow-hidden">
+                  <div className="bg-white rounded-[4px] shadow-[0_1px_6px_rgba(90,65,63,0.08)] p-3.5 xl:p-4 space-y-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="size-14 shrink-0 rounded-[4px] bg-gray-200 relative overflow-hidden after:absolute after:inset-0 after:rounded-[4px] after:border after:border-black/[0.06]">
                         <Image
                           loader={shopifyLoader}
                           src={featuredImage}
@@ -3618,7 +3624,7 @@ function ProductPageView({
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <div className="font-figtree text-[0.975rem] sm:text-[1.0625rem] leading-snug text-[#1C1810]">
+                        <div className="font-figtree text-[0.9375rem] sm:text-base leading-snug text-[#1C1810]">
                           {dashboardStock?.store && activeVariant?.storeStock?.[dashboardStock.store.code] > 0 ? (
                             <>
                               <strong className="font-semibold text-[#189351]">In stock</strong>{" "}
@@ -3642,7 +3648,7 @@ function ProductPageView({
                             </span>
                           )}
                         </div>
-                        <p className="font-figtree text-[0.84rem] text-[#7A726D] mt-0.5">
+                        <p className="font-figtree text-[13px] font-medium leading-snug text-[#6B625D] mt-1">
                           {hasConfirmedPincode && nearbyAvailableStore && nearbyAvailableStore.distance !== null
                             ? `${Math.round(nearbyAvailableStore.distance)} km away`
                             : hasConfirmedPincode && nearestAvailableStore && nearestAvailableStore.distance !== null
@@ -3681,7 +3687,7 @@ function ProductPageView({
                             "_blank"
                           );
                         }}
-                        className="flex-1 h-11 font-figtree font-semibold tracking-[0.06em] rounded-md text-xs sm:text-[0.8125rem] bg-[#543C38] hover:bg-[#46302D] text-white uppercase flex items-center justify-center gap-2 cursor-pointer"
+                        className="flex-1 h-11 lg:h-[42px] font-figtree font-semibold tracking-[0.03em] rounded-[4px] text-[12px] 2xl:text-[13px] bg-primary hover:bg-[#46302D] text-white uppercase flex items-center justify-center gap-2 cursor-pointer"
                       >
                         BOOK STORE VISIT
                       </Button>
@@ -3702,16 +3708,16 @@ function ProductPageView({
                             }
                           });
                         }}
-                        className="h-11 px-3.5 sm:px-4 rounded-md bg-white border border-[#5A413F]/35 hover:bg-[#FAF8F6] text-[#1C1810] font-figtree font-semibold text-xs sm:text-[0.8125rem] uppercase tracking-[0.05em] flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                        className="h-11 lg:h-[42px] px-3.5 sm:px-4 rounded-[4px] bg-white border border-[#5A413F]/30 hover:border-[#5A413F]/60 hover:bg-[#FAF7F5] text-[#1C1810] font-figtree font-semibold text-[12px] 2xl:text-[13px] uppercase tracking-[0.03em] flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
                       >
-                        <Store size={15} className="text-[#543C38] shrink-0" />
+                        <Store size={15} className="text-primary shrink-0" />
                         <span>ALL {totalStoreCount} STORES</span>
                       </button>
                     </div>
                   </div>
                 );
               })()}
-              <Separator />
+              <Separator className="bg-gray-200" />
             </div>
 
             {/* Engraving */}
@@ -3826,7 +3832,7 @@ function ProductPageView({
 
             {/* Features */}
             <div className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-2 gap-y-4 gap-x-6 lg:gap-x-6 text-xs sm:text-sm font-medium text-black">
+              <div className="grid grid-cols-2 md:grid-cols-2 gap-y-4 gap-x-4 xl:gap-x-5 py-1 text-[12px] 2xl:text-sm font-medium text-black">
                 <Feature
                   icon={
                     <svg width="22" height="22" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -3837,7 +3843,7 @@ function ProductPageView({
                 />
                 <Feature
                   icon={
-                    <svg width="22" height="22" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg width="22" height="22" viewBox="-2 -2 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <g clipPath="url(#clip0_2_68952)">
                         <path d="M0.8125 15.4375V25.1875M0.8125 23.5625H18.6875C18.6875 22.7005 18.3451 21.8739 17.7356 21.2644C17.1261 20.6549 16.2995 20.3125 15.4375 20.3125H11.375M11.375 20.3125C11.375 19.4505 11.0326 18.6239 10.4231 18.0144C9.8136 17.4049 8.98695 17.0625 8.125 17.0625H0.8125M11.375 20.3125H7.3125M7.1825 0.8125H23.6925C24.0929 0.81821 24.4747 0.982005 24.7548 1.26816C25.0349 1.55431 25.1904 1.93961 25.1875 2.34V11.7433C25.1904 12.1437 25.0349 12.529 24.7548 12.8152C24.4747 13.1013 24.0929 13.2651 23.6925 13.2708H7.1825C6.78214 13.2651 6.40028 13.1013 6.12021 12.8152C5.84015 12.529 5.6846 12.1437 5.6875 11.7433V2.34C5.6846 1.93961 5.84015 1.55431 6.12021 1.26816C6.40028 0.982005 6.78214 0.81821 7.1825 0.8125Z" stroke="#5A413F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         <path d="M8.66663 4.3335H10.2916M20.5833 9.75016H22.2083M13 7.04183C13 7.68829 13.2568 8.30828 13.7139 8.7654C14.171 9.22252 14.791 9.47933 15.4375 9.47933C16.0839 9.47933 16.7039 9.22252 17.161 8.7654C17.6182 8.30828 17.875 7.68829 17.875 7.04183C17.875 6.39536 17.6182 5.77538 17.161 5.31826C16.7039 4.86114 16.0839 4.60433 15.4375 4.60433C14.791 4.60433 14.171 4.86114 13.7139 5.31826C13.2568 5.77538 13 6.39536 13 7.04183Z" stroke="#5A413F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -3869,24 +3875,33 @@ function ProductPageView({
                 />
               </div>
 
-              <Separator />
+              <Separator className="bg-gray-200" />
 
-              {/* Lucira Coins */}
-              <div className="flex gap-4 items-center bg-gray-50 border border-gray-100 rounded p-4">
-                <div className="bg-gradient-to-br from-[#f9e8b8] to-[#e8c97a] shadow-[0_2px_10px_rgba(184,146,74,0.25),inset_0_1px_2px_rgba(255,255,255,0.6)] w-12 h-12 rounded flex items-center justify-center">
-                  <Coins size={24} className="text-primary" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold leading-tight">
-                    Earn {Math.floor(currentPrice * 0.04)} Lucira Coins worth ₹{formatPrice(Math.floor(currentPrice * 0.04))} with this order
-                  </p>
-                  <p className="text-sm font-medium text-black">
-                    1 Lucira Coin = ₹1
-                  </p>
+              {/* Lucira Coins. Insets follow the card's own width: the column is
+                  as narrow on a small desktop as on a phone. */}
+              <div className="@container">
+                <div className="relative overflow-hidden min-h-[62px] flex items-center bg-[#FEF5F1] rounded-[4px] py-2 pl-[68px] pr-3 @[460px]:pl-[100px] @[460px]:pr-4">
+                  {/* Ribbon hanging from the top edge, coin included in the image. */}
+                  <Image
+                    loader={shopifyLoader}
+                    src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Frame_1437256550.png?v=1798628613"
+                    alt=""
+                    width={42}
+                    height={60}
+                    className="absolute top-0 left-3 @[460px]:left-8 w-[42px] h-auto pointer-events-none"
+                  />
+                  <div className="space-y-[3px] text-black">
+                    <p className="text-[0.8125rem] sm:text-sm font-semibold leading-snug text-balance">
+                      Earn {formatPrice(Math.floor(currentPrice * 0.04))} Lucira Coins worth ₹{formatPrice(Math.floor(currentPrice * 0.04))} with this order
+                    </p>
+                    <p className="text-[0.8125rem] sm:text-sm font-medium leading-snug">
+                      1 Lucira Coin = ₹1
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <Separator />
+              <Separator className="bg-gray-200" />
             </div>
 
             {/* Explore Section - only once the shopper's pincode is known. Without
@@ -3954,14 +3969,14 @@ function ProductPageView({
                     }
                   })}
                 />
-                <Separator />
+                <Separator className="bg-gray-200" />
               </div>
             )}
 
             {/* Product Details Section */}
             <div ref={detailsSectionRef} className="space-y-4 mt-6">
-              <div className="flex justify-between items-center">
-                <h2 className="text-base font-bold tracking-tight uppercase">Product Details</h2>
+              <div className="flex flex-wrap justify-between items-center gap-x-2.5 gap-y-1">
+                <h2 className="text-[17px] 2xl:text-lg font-semibold capitalize whitespace-nowrap">Product Details</h2>
                 {activeVariant?.sku && (
                   <div
                     className="flex items-center gap-1.5 cursor-pointer group"
@@ -3973,7 +3988,9 @@ function ProductPageView({
                       // Caught so a blocked clipboard (unfocused document, or a
                       // webview without permission) cannot surface as an
                       // unhandled promise rejection.
-                      navigator.clipboard?.writeText(activeVariant.sku).catch(() => { });
+                      navigator.clipboard?.writeText(activeVariant.sku)
+                        .then(() => setCopiedSku(activeVariant.sku))
+                        .catch(() => { });
 
                       // Same share-intent sheet as a text copy. An explicit SKU
                       // copy is the strongest send-intent signal on the page, and
@@ -4007,10 +4024,14 @@ function ProductPageView({
                       }
                     }}
                   >
-                    <span className="text-[10px] font-bold text-gray-700 uppercase tracking-widest group-hover:text-gray-600 transition-colors">
-                      SKU: {activeVariant.sku}
+                    <span className="text-[11px] xl:text-xs font-medium text-gray-800 uppercase tracking-[0.02em] whitespace-nowrap group-hover:text-primary transition-colors">
+                      <span className="text-gray-500">SKU:</span> {activeVariant.sku}
                     </span>
-                    <Copy size={12} className="text-gray-700 group-hover:text-gray-600 transition-colors" />
+                    {copiedSku === activeVariant.sku ? (
+                      <Check size={13} strokeWidth={2.5} className="shrink-0 text-[#189351]" />
+                    ) : (
+                      <Copy size={13} className="shrink-0 text-gray-500 group-hover:text-primary transition-colors" />
+                    )}
                   </div>
                 )}
               </div>
@@ -4018,7 +4039,7 @@ function ProductPageView({
               <div className="grid grid-cols-2 md:grid-cols-2 gap-3.5 xl:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2">
                 {/* Metal Card */}
                 <div className="bg-[#F9F9F9] rounded p-3.5 xl:p-5 space-y-3.5 xl:space-y-4">
-                  <div className="flex items-center gap-2 font-bold text-xs xl:text-sm uppercase text-gray-900">
+                  <div className="flex items-center gap-2 font-semibold text-xs xl:text-[0.8125rem] uppercase tracking-wider text-black">
                     <Image loader={shopifyLoader} src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/PDPIcons_metal.svg" alt="Metal" width={18} height={18} />
                     Metal <Info size={14} className="text-gray-400 cursor-pointer ml-auto" onClick={() => setActiveInfoSheet("metal")} />
                   </div>
@@ -4157,7 +4178,7 @@ function ProductPageView({
 
                 {/* Dimensions Card */}
                 <div className="bg-[#F9F9F9] rounded p-3.5 xl:p-5 space-y-3.5 xl:space-y-4">
-                  <div className="flex items-center gap-2 font-bold text-xs xl:text-sm uppercase text-gray-900">
+                  <div className="flex items-center gap-2 font-semibold text-xs xl:text-[0.8125rem] uppercase tracking-wider text-black">
                     <Image loader={shopifyLoader} src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/PDPIcons_dimension.svg" alt="Dimensions" width={18} height={18} />
                     Dimension <Info size={14} className="text-gray-400 cursor-pointer ml-auto" onClick={() => setActiveInfoSheet("dimension")} />
                   </div>
@@ -4186,7 +4207,7 @@ function ProductPageView({
                 {/* Single Diamond Card */}
                 {!isGoldCoin && activeVariant?.metafields?.diamonds && activeVariant.metafields.diamonds.length === 1 && (
                   <div className={`bg-[#F9F9F9] rounded p-3.5 xl:p-5 space-y-3.5 xl:space-y-4 ${(activeVariant?.metafields?.gemstones && activeVariant.metafields.gemstones.length === 1) ? "" : "col-span-2"}`}>
-                    <div className="flex items-center gap-2 font-bold text-xs xl:text-sm uppercase text-gray-900">
+                    <div className="flex items-center gap-2 font-semibold text-xs xl:text-[0.8125rem] uppercase tracking-wider text-black">
                       <Image loader={shopifyLoader} src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/PDPIcons_diamond.svg" alt="Diamond" width={18} height={18} />
                       Diamond <Info size={14} className="text-gray-400 cursor-pointer ml-auto" onClick={() => setActiveInfoSheet("diamond")} />
                     </div>
@@ -4218,7 +4239,7 @@ function ProductPageView({
                 {/* Multiple Diamond Card */}
                 {!isGoldCoin && activeVariant?.metafields?.diamonds && activeVariant.metafields.diamonds.length > 1 && (
                   <div className="bg-[#F9F9F9] rounded p-5 space-y-5 col-span-2">
-                    <div className="flex items-center gap-2 font-bold text-sm uppercase text-gray-900">
+                    <div className="flex items-center gap-2 font-semibold text-xs xl:text-[0.8125rem] uppercase tracking-wider text-black">
                       <Image loader={shopifyLoader} src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/PDPIcons_diamond.svg" alt="Diamond" width={18} height={18} />
                       Diamond <Info size={14} className="text-gray-400 cursor-pointer ml-auto" onClick={() => setActiveInfoSheet("diamond")} />
                     </div>
@@ -4248,7 +4269,7 @@ function ProductPageView({
                 {/* Single Gemstone Card */}
                 {activeVariant?.metafields?.gemstones && activeVariant.metafields.gemstones.length === 1 && (
                   <div className={`bg-[#F9F9F9] rounded p-3.5 xl:p-5 space-y-3.5 xl:space-y-4 ${(activeVariant?.metafields?.diamonds && activeVariant.metafields.diamonds.length === 1) ? "" : "col-span-2"}`}>
-                    <div className="flex items-center gap-2 font-bold text-xs xl:text-sm uppercase text-gray-900">
+                    <div className="flex items-center gap-2 font-semibold text-xs xl:text-[0.8125rem] uppercase tracking-wider text-black">
                       <Image src="/images/icons/gemstone.svg" alt="Gemstone" width={18} height={18} className="grayscale opacity-70" />
                       Gemstone <Info size={14} className="text-gray-400 cursor-pointer ml-auto" onClick={() => setActiveInfoSheet("gemstone")} />
                     </div>
@@ -4280,7 +4301,7 @@ function ProductPageView({
                 {/* Multiple Gemstone Card */}
                 {activeVariant?.metafields?.gemstones && activeVariant.metafields.gemstones.length > 1 && (
                   <div className="bg-[#F9F9F9] rounded p-5 space-y-5 col-span-2">
-                    <div className="flex items-center gap-2 font-bold text-sm uppercase text-gray-900">
+                    <div className="flex items-center gap-2 font-semibold text-xs xl:text-[0.8125rem] uppercase tracking-wider text-black">
                       <Image src="/images/icons/gemstone.svg" alt="Gemstone" width={18} height={18} className="grayscale opacity-70" />
                       Gemstone <Info size={14} className="text-gray-400 cursor-pointer ml-auto" />
                     </div>
@@ -4333,7 +4354,7 @@ function ProductPageView({
 
                   return (
                     <div className="bg-[#F9F9F9] rounded p-3.5 xl:p-5 space-y-3.5 xl:space-y-5 col-span-2">
-                      <div className="flex items-center gap-2 font-bold text-xs xl:text-sm uppercase text-gray-900">
+                      <div className="flex items-center gap-2 font-semibold text-xs xl:text-[0.8125rem] uppercase tracking-wider text-black">
                         <svg width="18" height="18" viewBox="-2 -2 23 23" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path d="M9.61794 18.625L11.4269 9.62529M11.4269 9.62529L18.4666 12.4908M11.4269 9.62529L6.44997 0.897371M8.96454 0.810074C8.14227 0.535717 7.24861 0.567263 6.44773 0.898916C5.64685 1.23057 4.99254 1.84006 4.60499 2.61542L1.00502 9.81518C0.612643 10.6 0.520397 11.5011 0.745622 12.3491C0.970847 13.1971 1.49804 13.9336 2.22811 14.4203L7.62806 18.0202C8.21945 18.4145 8.91434 18.6249 9.62514 18.6249C10.3359 18.6249 11.0308 18.4145 11.6222 18.0202L17.0222 14.4203C17.6791 13.9823 18.1737 13.3405 18.43 12.5938C18.6863 11.847 18.69 11.0367 18.4405 10.2877L16.6406 4.88784C16.4638 4.35761 16.1661 3.87581 15.7709 3.4806C15.3756 3.0854 14.8938 2.78764 14.3636 2.61092L8.96454 0.810074Z" stroke="#785754" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
@@ -4387,7 +4408,7 @@ function ProductPageView({
               </div>
 
               <div ref={productDetailsRef} className="mt-6">
-                <h2 className="text-base font-semibold tracking-tight mb-4 uppercase tracking-wider">Price &amp; Savings Details:</h2>
+                <h2 className="text-[17px] 2xl:text-lg font-semibold capitalize mb-4">Price &amp; Savings Details:</h2>
                 <PriceSavingsDetails
                   priceBreakup={augmentedPriceBreakup}
                   onTabChange={(tab) => {
@@ -4423,9 +4444,9 @@ function ProductPageView({
               return (
                 <div className="mt-4">
                   {hasSavingsBox && (
-                    <div className="relative z-[1] flex justify-between items-center bg-success/8 border border-success rounded px-5 py-4">
-                      <span className="text-base font-bold text-gray-900 uppercase tracking-tight">Total saving on this jewelry</span>
-                      <span className="text-lg font-bold text-success">{augmentedPriceBreakup.total_savings}</span>
+                    <div className="relative z-[1] flex justify-between items-center gap-3 bg-success/8 border border-success rounded-[4px] px-3.5 xl:px-5 py-3.5">
+                      <span className="text-[14px] 2xl:text-[15px] font-semibold text-black capitalize tracking-normal leading-snug">Total saving on this jewelry</span>
+                      <span className="text-base 2xl:text-lg leading-snug font-bold text-success tabular-nums shrink-0">{augmentedPriceBreakup.total_savings}</span>
                     </div>
                   )}
                   {showOffersStrip && (
@@ -4701,7 +4722,7 @@ function ProductPageView({
                   <button
                     type="button"
                     onClick={() => setIsStoreDrawerOpen(false)}
-                    className="w-8 h-8 rounded-md border border-[#E5E0DC] flex items-center justify-center text-[#5A524C] hover:bg-[#F7F6F4]"
+                    className="w-8 h-8 rounded-[4px] border border-[#E5E0DC] flex items-center justify-center text-[#5A524C] hover:bg-[#F7F6F4]"
                     aria-label="Close"
                   >
                     <X size={16} />
@@ -4711,7 +4732,7 @@ function ProductPageView({
                 <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
                   {sheetStores.length > 0 ? (
                     sheetStores.map((store) => (
-                      <div key={store.id || store.shopifyId} className="rounded-xl p-4 space-y-3.5 bg-[#FAFAFA]">
+                      <div key={store.id || store.shopifyId} className="rounded-[4px] p-4 space-y-3.5 bg-[#FAFAFA]">
                         <div className="flex justify-between items-start gap-3">
                           <div className="min-w-0">
                             <h3 className="font-figtree font-semibold text-[1.05rem] text-[#1C1810] leading-snug">
@@ -4787,7 +4808,7 @@ function ProductPageView({
                                 offer_price: Number(activeVariant?.compareAtPrice || activeVariant?.price || 0),
                               });
                             }}
-                            className="w-10 h-10 bg-[#22C55E] hover:bg-[#16A34A] rounded-md flex items-center justify-center shrink-0 transition-colors"
+                            className="w-10 h-10 bg-[#22C55E] hover:bg-[#16A34A] rounded-[4px] flex items-center justify-center shrink-0 transition-colors"
                             aria-label="WhatsApp Store"
                           >
                             <div className="relative w-5 h-5">
@@ -4796,7 +4817,7 @@ function ProductPageView({
                           </a>
                           <a
                             href={`tel:${store.phone || "+917304029488"}`}
-                            className="flex-1 h-10 rounded-md bg-white border border-[#5A413F]/35 hover:bg-[#FAF8F6] text-[#1C1810] font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                            className="flex-1 h-10 rounded-[4px] bg-white border border-[#5A413F]/35 hover:bg-[#FAF8F6] text-[#1C1810] font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
                           >
                             <Phone size={14} className="shrink-0" />
                             <span>CALL STORE</span>
@@ -4805,7 +4826,7 @@ function ProductPageView({
                             href={store.mapLink || "#"}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex-1 h-10 rounded-md bg-[#543C38] hover:bg-[#46302D] text-white font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                            className="flex-1 h-10 rounded-[4px] bg-[#543C38] hover:bg-[#46302D] text-white font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
                           >
                             <Send size={14} className="shrink-0" />
                             <span>DIRECTIONS</span>
@@ -4841,7 +4862,7 @@ function ProductPageView({
               <div className="space-y-4">
                 {sheetStores.length > 0 ? (
                   sheetStores.map((store) => (
-                    <div key={store.id || store.shopifyId} className="rounded-xl p-4 sm:p-5 space-y-3.5 bg-[#FAFAFA]">
+                    <div key={store.id || store.shopifyId} className="rounded-[4px] p-4 sm:p-5 space-y-3.5 bg-[#FAFAFA]">
                       <div className="flex justify-between items-start gap-3">
                         <div className="min-w-0">
                           <h3 className="font-figtree font-semibold text-[1.0625rem] text-[#1C1810] leading-snug">
@@ -4917,7 +4938,7 @@ function ProductPageView({
                               offer_price: Number(activeVariant?.compareAtPrice || activeVariant?.price || 0),
                             });
                           }}
-                          className="w-10 h-10 bg-[#22C55E] hover:bg-[#16A34A] rounded-md flex items-center justify-center shrink-0 transition-colors"
+                          className="w-10 h-10 bg-[#22C55E] hover:bg-[#16A34A] rounded-[4px] flex items-center justify-center shrink-0 transition-colors"
                           aria-label="WhatsApp Store"
                         >
                           <div className="relative w-5 h-5">
@@ -4926,7 +4947,7 @@ function ProductPageView({
                         </a>
                         <a
                           href={`tel:${store.phone || "+917304029488"}`}
-                          className="flex-1 h-10 rounded-md bg-white border border-[#5A413F]/35 hover:bg-[#FAF8F6] text-[#1C1810] font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                          className="flex-1 h-10 rounded-[4px] bg-white border border-[#5A413F]/35 hover:bg-[#FAF8F6] text-[#1C1810] font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Phone size={14} className="shrink-0" />
                           <span>CALL STORE</span>
@@ -4935,7 +4956,7 @@ function ProductPageView({
                           href={store.mapLink || "#"}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex-1 h-10 rounded-md bg-[#543C38] hover:bg-[#46302D] text-white font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                          className="flex-1 h-10 rounded-[4px] bg-[#543C38] hover:bg-[#46302D] text-white font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Send size={14} className="shrink-0" />
                           <span>DIRECTIONS</span>
@@ -5052,8 +5073,8 @@ function DiamondDetail({ img, shape, pcs, carat, quality }) {
 
 function ExploreCard({ title, description, action, img, url, onClick }) {
   return (
-    <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-3 md:p-4 flex items-center gap-3 md:gap-4">
-      <div className="w-24 sm:w-28 min-h-[4.5rem] shrink-0 self-stretch rounded-sm bg-gray-200 relative overflow-hidden">
+    <div className="bg-white border border-[#5A413F]/10 rounded-[4px] shadow-[0_2px_12px_rgba(90,65,63,0.08)] p-3 md:p-4 flex items-center gap-3 md:gap-4">
+      <div className="w-24 sm:w-28 min-h-[4.5rem] shrink-0 self-stretch rounded-[4px] bg-gray-200 relative overflow-hidden">
         {img && (<Image loader={shopifyLoader} src={getValidSrc(img)} alt={title} fill className="object-cover" />)}
       </div>
       <div className="flex-1 min-w-0 flex flex-col gap-1.5 md:gap-1">
@@ -5071,26 +5092,33 @@ function ExploreCard({ title, description, action, img, url, onClick }) {
 
 function Feature({ icon, text }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="shrink-0">{icon}</div>
-      <span className="leading-tight tracking-tight">{text}</span>
+    <div className="flex items-center gap-2.5">
+      <div className="shrink-0 [&>svg]:size-[20px]">{icon}</div>
+      <span className="leading-snug text-balance">{text}</span>
     </div>
   );
 }
 
+// Shared look of the colour and size options, so the two pickers always match.
+const OPTION_SELECTED = "border-[#B77767] bg-[#FAF7F5]";
+const OPTION_IDLE = "border-gray-200 bg-white hover:border-[#B77767]/60";
+const OPTION_FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1";
+
 function GoldOption({ metal, karat, color, active, onClick, inStock }) {
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={active}
       onClick={() => onClick(metal, karat)}
-      className={`border rounded py-2 px-4 cursor-pointer relative flex flex-col items-center gap-3 transition-all ${active ? "border-primary bg-white ring-1 ring-primary shadow-sm" : "border-gray-200 bg-[#F9F9F9] hover:border-gray-300"}`}
+      className={`border rounded py-3 px-2 cursor-pointer relative flex flex-col items-center gap-2.5 transition-colors ${OPTION_FOCUS} ${active ? OPTION_SELECTED : OPTION_IDLE}`}
     >
-      {inStock && <span className={`absolute top-2 left-2 w-1.5 h-1.5 rounded-full bg-[#2DB36F]`}></span>}
-      <div className={`w-7 h-7 rounded-full border border-gray-100 shadow-inner`} style={{ background: color }}></div>
-      <div className={`text-sm text-center text-black leading-tight uppercase tracking-tight flex flex-col gap-1 ${active ? "font-semibold" : "font-normal"}`}>
-        <span>{parseInt(String(karat).replace(/\D/g, ""), 10)}KT</span>
-        <span>{metal}</span>
-      </div>
-    </div>
+      {inStock && <span className="absolute top-2 left-2 w-1.5 h-1.5 rounded-full bg-[#2DB36F]"><span className="sr-only">In stock</span></span>}
+      <span className="w-7 h-7 rounded-full ring-1 ring-black/5 shadow-inner" style={{ background: color }} aria-hidden="true" />
+      <span className="text-center leading-tight uppercase flex flex-col gap-1">
+        <span className="text-sm text-black font-semibold">{parseInt(String(karat).replace(/\D/g, ""), 10)}KT</span>
+        <span className={`text-[0.8125rem] font-medium ${active ? "text-black" : "text-gray-800"}`}>{metal}</span>
+      </span>
+    </button>
   );
 }
 

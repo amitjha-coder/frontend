@@ -72,6 +72,14 @@ export default function BackToTop() {
     });
   };
 
+  // Sits just above FloatingActionButton, centred on it: its bottom offset there,
+  // plus one 50px button on phone product pages or two (110px) elsewhere, plus a gap.
+  const position = pathname.startsWith("/products")
+    ? "right-[35px] bottom-[84px] md:bottom-[144px] [body:has([data-bottom-bar=open])_&]:bottom-[152px] md:[body:has([data-bottom-bar=open])_&]:bottom-[212px] lg:[body:has([data-bottom-bar=open])_&]:bottom-[204px]"
+    : pathname.startsWith("/collections")
+      ? "right-[25px] md:right-[35px] bottom-[200px] md:bottom-[160px]"
+      : "right-[35px] bottom-[160px]";
+
   // The button only appears after scrolling 500px, so rendering it client-side
   // only has no visible effect and avoids a hydration mismatch (React #418).
   if (!isClient || !shouldShowOnPage) return null;
@@ -81,14 +89,17 @@ export default function BackToTop() {
       onClick={scrollToTop}
       aria-label="Back to top"
       className={cn(
-        "fixed bottom-80 right-5 md:right-7.5 z-100",
-        "h-12.5 w-12.5 rounded-full",
-        "bg-black text-white",
-        "shadow-[0_8px_30px_rgba(0,0,0,0.12)]",
-        "backdrop-blur-md",
+        "group fixed z-40",
+        position,
+        "size-[40px] rounded-full",
+        "bg-white text-primary border border-[#5A413F]/15",
+        "shadow-[0_2px_10px_rgba(90,65,63,0.14)]",
+        "hover:bg-primary hover:text-white",
+        // The open support menu expands through this spot.
+        "[body:has([data-fab-open=true])_&]:opacity-0 [body:has([data-fab-open=true])_&]:pointer-events-none",
         "flex items-center justify-center",
         "transition-all duration-300 ease-out",
-        "hover:scale-105 active:scale-95",
+        "active:scale-95",
         visible && scrollDirection === "up"
           ? "translate-y-0 opacity-100"
           : "translate-y-5 opacity-0 pointer-events-none"
