@@ -259,8 +259,8 @@ export default function FloatingActionButton() {
       ${isProductPage
         ? 'bottom-[24px] [body:has([data-bottom-bar=open])_&]:bottom-[92px] lg:[body:has([data-bottom-bar=open])_&]:bottom-[84px]'
         : isCollectionPage
-          ? 'bottom-20 md:bottom-10'
-          : STICKY_CTA_BAR_OFFSETS[pathname] || 'bottom-10'}
+          ? 'bottom-[80px] md:bottom-[40px]'
+          : STICKY_CTA_BAR_OFFSETS[pathname] || 'bottom-[40px]'}
       ${isCollectionPage ? 'right-[20px] md:right-[30px]' : 'right-[30px]'}
       z-[40] flex flex-col items-center`}>
       {/* Tooltip */}
@@ -280,7 +280,7 @@ export default function FloatingActionButton() {
             onClick={handleWhatsAppClick}
             target="_blank"
             rel="noopener noreferrer"
-            className={`md:hidden w-[50px] h-[50px] rounded-full mb-2.5 flex items-center justify-center bg-[#32d950] text-white shadow-lg transition-all duration-350 hover:scale-110 ${isFabOpen ? 'translate-y-0 opacity-100 delay-[100ms]' : 'translate-y-[180px] opacity-0'}`}
+            className={`md:hidden w-[50px] h-[50px] rounded-full mb-[10px] flex items-center justify-center bg-[#32d950] text-white shadow-lg transition-all duration-350 hover:scale-110 ${isFabOpen ? 'translate-y-0 opacity-100 delay-[100ms]' : 'translate-y-[180px] opacity-0'}`}
             title="WhatsApp"
           >
             <img src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/whatsapp_3_1.png?v=1772105856" width={20} height={20} alt="WhatsApp" />
@@ -291,7 +291,7 @@ export default function FloatingActionButton() {
         <Link prefetch={false} 
           href="#" 
           onClick={handleChatClick}
-          className={`w-[50px] h-[50px] rounded-full mb-2.5 flex items-center justify-center bg-[#0066cc] text-white shadow-lg transition-all duration-350 hover:scale-110 ${isFabOpen ? 'translate-y-0 opacity-100' : 'translate-y-[120px] opacity-0'}`}
+          className={`w-[50px] h-[50px] rounded-full mb-[10px] flex items-center justify-center bg-[#0066cc] text-white shadow-lg transition-all duration-350 hover:scale-110 ${isFabOpen ? 'translate-y-0 opacity-100' : 'translate-y-[120px] opacity-0'}`}
           title="Live Chat"
         >
           <img src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/chat_1.png?v=1772104883" width="20" height="20" alt="Chat" />
@@ -306,7 +306,7 @@ export default function FloatingActionButton() {
         <a 
           href="tel:+919004436052" 
           onClick={handlePhoneClick}
-          className={`w-[50px] h-[50px] rounded-full mb-2.5 flex items-center justify-center bg-[#DA3779] text-white shadow-lg transition-all duration-350 hover:scale-110 ${isFabOpen ? 'translate-y-0 opacity-100 delay-[50ms]' : 'translate-y-[60px] opacity-0'}`}
+          className={`w-[50px] h-[50px] rounded-full mb-[10px] flex items-center justify-center bg-[#DA3779] text-white shadow-lg transition-all duration-350 hover:scale-110 ${isFabOpen ? 'translate-y-0 opacity-100 delay-[50ms]' : 'translate-y-[60px] opacity-0'}`}
           title="Call"
         >
           <img src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/phone-call_1.png?v=1772105479" width="20" height="20" alt="Call" />
@@ -320,7 +320,7 @@ export default function FloatingActionButton() {
         onClick={handleWhatsAppClick}
         target="_blank"
         rel="noopener noreferrer"
-        className={`w-[50px] h-[50px] rounded-full mb-2.5 flex items-center justify-center bg-[#29a319] text-white shadow-lg transition-all duration-350 hover:scale-110 z-[3] ${isProductPage ? 'hidden md:flex' : 'flex'} ${isFabOpen ? '-translate-y-[120px]' : 'translate-y-0'}`}
+        className={`w-[50px] h-[50px] rounded-full mb-[10px] flex items-center justify-center bg-[#29a319] text-white shadow-lg transition-all duration-350 hover:scale-110 z-[3] ${isProductPage ? 'hidden md:flex' : 'flex'} ${isFabOpen ? '-translate-y-[120px]' : 'translate-y-0'}`}
         title="WhatsApp"
       >
         <img src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/whatsapp_3_1.png?v=1772105856" width={20} height={20} alt="WhatsApp" />

@@ -1665,10 +1665,13 @@ function ProductPageView({
       const reviewsRect = reviewsRef.current ? reviewsRef.current.getBoundingClientRect() : null;
       const currentScroll = window.scrollY;
 
-      if (isMobile) {
+      // Read live: `isMobile` is false until after hydration, which briefly opened
+      // the desktop top bar on phones.
+      if (window.matchMedia("(max-width: 1023px)").matches) {
         // Mobile visibility logic:
         const isMainInView = mainRect.top < window.innerHeight && mainRect.bottom > 0;
         setShowBottomAtc(!isMainInView);
+        setShowTopAtc(false);
       } else {
         // Desktop visibility logic:
         const isMainInView = mainRect.top < window.innerHeight && mainRect.bottom > 0;
@@ -3479,247 +3482,6 @@ function ProductPageView({
               </div>
             )}
 
-            <div ref={deliveryRef} className="space-y-4 mb-6">
-              {/* Pincode & Delivery */}
-              <div className="space-y-2.5 pt-1">
-                <h3 className="font-figtree text-[0.9375rem] lg:text-[1.125rem] font-medium text-[#1C1810] tracking-normal">
-                  Check delivery date &amp; availability
-                </h3>
-                <div className={`flex items-center justify-between gap-2.5 h-[2.875rem] lg:h-[40px] 2xl:h-[2.875rem] bg-white border rounded-[4px] pl-2 pr-[3px] transition-colors ${deliveryInfo.status === "undeliverable" ? "border-red-300" : "border-[#E5E0DC] focus-within:border-[#5A413F]"}`}>
-                  <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                    <span
-                      aria-hidden="true"
-                      className={`flex size-7 shrink-0 items-center justify-center rounded-full transition-colors ${
-                        deliveryInfo.status === "undeliverable"
-                          ? "bg-red-50 text-red-500"
-                          : hasConfirmedPincode
-                            ? "bg-[#ECF7F2] text-[#189351]"
-                            : "bg-[#F6F5F3] text-[#7A726D]"
-                      }`}
-                    >
-                      <MapPin size={15} />
-                    </span>
-                    {hasConfirmedPincode ? (
-                      <div className="flex items-baseline gap-2 min-w-0">
-                        <span className="font-figtree font-semibold text-sm lg:text-[0.975rem] text-[#1C1810] tracking-wide tabular-nums">
-                          {localPincode}
-                        </span>
-                        {confirmedCity && (
-                          <span className="font-figtree text-[0.8125rem] lg:text-[0.875rem] text-[#7A726D] truncate">
-                            {confirmedCity}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <input
-                        ref={pincodeInputRef}
-                        aria-label="Delivery pincode"
-                        autoComplete="postal-code"
-                        placeholder="Enter pincode"
-                        value={localPincode}
-                        onChange={(e) => {
-                          const value = e.target.value.replace(/\D/g, "").slice(0, 6);
-                          setLocalPincode(value);
-                          dispatch(setPincode(value));
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !hasConfirmedPincode) {
-                            handlePincodeCheck(localPincode);
-                          }
-                        }}
-                        maxLength={6}
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        className="w-full bg-transparent outline-none font-figtree font-medium text-sm text-[#1C1810] placeholder:text-[#7A726D]"
-                      />
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (hasConfirmedPincode) {
-                        resetPincodeState();
-                        // The field replaces the confirmed pincode on the next paint.
-                        requestAnimationFrame(() => pincodeInputRef.current?.focus());
-                        return;
-                      }
-                      if (showLocateMeAction) {
-                        handleLocateMe();
-                        return;
-                      }
-                      handlePincodeCheck(localPincode);
-                    }}
-                    disabled={checkingPincode || locatingPincode}
-                    aria-label={checkingPincode || locatingPincode ? "Checking pincode" : hasConfirmedPincode ? `Change pincode ${localPincode}` : undefined}
-                    className={`self-stretch my-[3px] px-3.5 rounded-[4px] text-[11px] lg:text-xs font-figtree font-semibold uppercase tracking-wider shrink-0 transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5A413F] ${
-                      hasConfirmedPincode
-                        ? "border border-[#5A413F]/35 bg-white text-[#1C1810] hover:bg-[#F7F5F3]"
-                        : "bg-[#543C38] text-white hover:bg-[#46302D]"
-                    }`}
-                  >
-                    {checkingPincode || locatingPincode ? (
-                      <Loader2 className="animate-spin" size={16} />
-                    ) : hasConfirmedPincode ? (
-                      "CHANGE"
-                    ) : showLocateMeAction ? (
-                      <>
-                        <MapPin size={13} />
-                        LOCATE ME
-                      </>
-                    ) : (
-                      "CHECK"
-                    )}
-                  </button>
-                </div>
-                {deliveryInfo.status === "undeliverable" ? (
-                  <div role="alert" className="text-[0.8125rem] lg:text-sm flex items-center gap-2 text-red-500">
-                    <X size={16} className="shrink-0" />
-                    <span className="font-medium">{deliveryMessage}</span>
-                  </div>
-                ) : (hasConfirmedPincode || checkingPincode || locatingPincode) ? (
-                  <div className="text-[0.8125rem] lg:text-sm flex items-center gap-2 text-[#1C1810]">
-                    {expressOpen ? (
-                      <Zap size={15} className="fill-[#189351] text-[#189351] shrink-0" />
-                    ) : (
-                      <Truck size={15} className={(checkingPincode || locatingPincode) ? "animate-pulse text-[#189351] shrink-0" : "text-[#189351] shrink-0"} />
-                    )}
-                    <span className="font-medium">{deliveryMessage}</span>
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Nearest Store Card */}
-              {isCentralInStock && isAvailableInAnyStore && (() => {
-                const featuredStore =
-                  (dashboardStock?.store && activeVariant?.storeStock?.[dashboardStock.store.code] > 0
-                    ? availableStores.find((s) => s.code === dashboardStock.store.code)
-                    : null) ||
-                  nearbyAvailableStore ||
-                  nearestAvailableStore ||
-                  nearestStore;
-                const featuredShortName = featuredStore
-                  ? shortStoreName(getStoreDisplayName(featuredStore.name))
-                  : "Lucira Store";
-                const featuredImage =
-                  featuredStore?.image ||
-                  "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Available_Store_1.png?v=1784981054";
-                const totalStoreCount = sheetStores.length || availableStores.length;
-                const bookTargetName = nearbyAvailableStore
-                  ? getStoreDisplayName(nearbyAvailableStore.name)
-                  : featuredStore
-                    ? getStoreDisplayName(featuredStore.name)
-                    : "Lucira";
-
-                return (
-                  <div className="bg-white rounded-[4px] shadow-[0_1px_6px_rgba(90,65,63,0.08)] p-3.5 xl:p-4 space-y-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className="size-14 shrink-0 rounded-[4px] bg-gray-200 relative overflow-hidden after:absolute after:inset-0 after:rounded-[4px] after:border after:border-black/[0.06]">
-                        <Image
-                          loader={shopifyLoader}
-                          src={featuredImage}
-                          alt={featuredShortName}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="font-figtree text-[0.9375rem] sm:text-base leading-snug text-[#1C1810]">
-                          {dashboardStock?.store && activeVariant?.storeStock?.[dashboardStock.store.code] > 0 ? (
-                            <>
-                              <strong className="font-semibold text-[#189351]">In stock</strong>{" "}
-                              <span className="font-semibold">at {shortStoreName(dashboardStock.store.name)}</span>
-                            </>
-                          ) : hasConfirmedPincode && nearbyAvailableStore ? (
-                            <>
-                              <strong className="font-semibold text-[#189351]">In stock</strong>{" "}
-                              <span className="font-semibold">at {featuredShortName}</span>
-                            </>
-                          ) : !hasConfirmedPincode ? (
-                            <>
-                              <strong className="font-semibold text-[#189351]">In stock</strong>{" "}
-                              <span className="font-semibold">
-                                at {availableStoreCount} Lucira {availableStoreCount === 1 ? "Store" : "Stores"}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="font-semibold text-[#1C1810]">
-                              Available at {availableStoreCount} Lucira {availableStoreCount === 1 ? "Store" : "Stores"}
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-figtree text-[13px] font-medium leading-snug text-[#6B625D] mt-1">
-                          {hasConfirmedPincode && nearbyAvailableStore && nearbyAvailableStore.distance !== null
-                            ? `${Math.round(nearbyAvailableStore.distance)} km away`
-                            : hasConfirmedPincode && nearestAvailableStore && nearestAvailableStore.distance !== null
-                              ? `Nearest store with stock · ${Math.round(nearestAvailableStore.distance)} km away`
-                              : "Ready for pickup or live viewing"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
-                      <Button
-                        type="button"
-                        onClick={() => {
-                          pushToDataLayer({
-                            event: "promoClick",
-                            promoClick: {
-                              creative_name: "book store visit cta pdp",
-                              promo_id: String(getNumericId(activeVariant?.id) || ""),
-                              promo_name: bookTargetName,
-                              promo_position: "Product Details Section",
-                              location_id: "pdp",
-                              product_id: String(getNumericId(product?.shopifyId || product?.id) || ""),
-                              product_name: product?.title || "",
-                              sku: activeVariant?.sku || "",
-                              variant_id: String(getNumericId(activeVariant?.id) || ""),
-                              product_url: productPageUrl,
-                              product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url)),
-                              price: Number(activeVariant?.price || 0),
-                              offer_price: Number(activeVariant?.compareAtPrice || activeVariant?.price || 0),
-                            }
-                          });
-                          window.open(
-                            `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
-                              `Hi, I'd like to book a store visit at your ${bookTargetName} store for ${product?.title || ""}${productPageUrl ? ` ${productPageUrl}` : ""}`
-                            )}&type=phone_number&app_absent=0`,
-                            "_blank"
-                          );
-                        }}
-                        className="flex-1 h-11 lg:h-[42px] font-figtree font-semibold tracking-[0.03em] rounded-[4px] text-[12px] 2xl:text-[13px] bg-primary hover:bg-[#46302D] text-white uppercase flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        BOOK STORE VISIT
-                      </Button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsStoreDrawerOpen(true);
-                          pushToDataLayer({
-                            event: "promoClick",
-                            promoClick: {
-                              creative_name: hasConfirmedPincode && !nearbyAvailableStore ? "view all stores cta pdp" : "find nearest store cta pdp",
-                              promo_id: getNumericId(activeVariant?.id),
-                              promo_name: nearestStore ? getStoreDisplayName(nearestStore.name) : (availableStoreCount > 0 ? `Available in ${availableStoreCount} stores` : "Find Store"),
-                              promo_position: "Product Details Section",
-                              location_id: "pdp",
-                              product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url))
-                            }
-                          });
-                        }}
-                        className="h-11 lg:h-[42px] px-3.5 sm:px-4 rounded-[4px] bg-white border border-[#5A413F]/30 hover:border-[#5A413F]/60 hover:bg-[#FAF7F5] text-[#1C1810] font-figtree font-semibold text-[12px] 2xl:text-[13px] uppercase tracking-[0.03em] flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
-                      >
-                        <Store size={15} className="text-primary shrink-0" />
-                        <span>ALL {totalStoreCount} STORES</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
-              <Separator className="bg-gray-200" />
-            </div>
-
             {/* Engraving */}
             {hasEngraving && (
               <div className="mb-6">
@@ -3901,6 +3663,259 @@ function ProductPageView({
                 </div>
               </div>
 
+              <Separator className="bg-gray-200" />
+            </div>
+
+            <div ref={deliveryRef} className="space-y-4 mt-4">
+              {/* Pincode & Delivery */}
+              <div className="space-y-2.5 pt-1">
+                <h3 className="font-figtree text-[0.9375rem] lg:text-[1.125rem] font-medium text-[#1C1810] tracking-normal">
+                  Check delivery date &amp; availability
+                </h3>
+                <div className={`flex items-center justify-between gap-2.5 h-[2.875rem] lg:h-[40px] 2xl:h-[2.875rem] bg-white border rounded-[4px] pl-2 pr-[3px] transition-colors ${deliveryInfo.status === "undeliverable" ? "border-red-300" : "border-[#E5E0DC] focus-within:border-[#5A413F]"}`}>
+                  <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        deliveryInfo.status === "undeliverable"
+                          ? "bg-red-50 text-red-500"
+                          : hasConfirmedPincode
+                            ? "bg-[#ECF7F2] text-[#189351]"
+                            : "bg-[#F6F5F3] text-[#7A726D]"
+                      }`}
+                    >
+                      <MapPin size={15} />
+                    </span>
+                    {hasConfirmedPincode ? (
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="font-figtree font-semibold text-sm lg:text-[0.975rem] text-[#1C1810] tracking-wide tabular-nums">
+                          {localPincode}
+                        </span>
+                        {confirmedCity && (
+                          <span className="font-figtree text-[0.8125rem] lg:text-[0.875rem] text-[#7A726D] truncate">
+                            {confirmedCity}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <input
+                        ref={pincodeInputRef}
+                        aria-label="Delivery pincode"
+                        autoComplete="postal-code"
+                        placeholder="Enter pincode"
+                        value={localPincode}
+                        onChange={(e) => {
+                          const value = e.target.value.replace(/\D/g, "").slice(0, 6);
+                          setLocalPincode(value);
+                          dispatch(setPincode(value));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !hasConfirmedPincode) {
+                            handlePincodeCheck(localPincode);
+                          }
+                        }}
+                        maxLength={6}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        className="w-full bg-transparent outline-none font-figtree font-medium text-sm text-[#1C1810] placeholder:text-[#7A726D]"
+                      />
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (hasConfirmedPincode) {
+                        resetPincodeState();
+                        // The field replaces the confirmed pincode on the next paint.
+                        requestAnimationFrame(() => pincodeInputRef.current?.focus());
+                        return;
+                      }
+                      if (showLocateMeAction) {
+                        handleLocateMe();
+                        return;
+                      }
+                      handlePincodeCheck(localPincode);
+                    }}
+                    disabled={checkingPincode || locatingPincode}
+                    aria-label={checkingPincode || locatingPincode ? "Checking pincode" : hasConfirmedPincode ? `Change pincode ${localPincode}` : undefined}
+                    className={`self-stretch my-[3px] px-3.5 rounded-[4px] text-[11px] lg:text-xs font-figtree font-semibold uppercase tracking-wider shrink-0 transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5A413F] ${
+                      hasConfirmedPincode
+                        ? "border border-[#5A413F]/35 bg-white text-[#1C1810] hover:bg-[#F7F5F3]"
+                        : "bg-[#543C38] text-white hover:bg-[#46302D]"
+                    }`}
+                  >
+                    {checkingPincode || locatingPincode ? (
+                      <Loader2 className="animate-spin" size={16} />
+                    ) : hasConfirmedPincode ? (
+                      "CHANGE"
+                    ) : showLocateMeAction ? (
+                      <>
+                        <MapPin size={13} />
+                        LOCATE ME
+                      </>
+                    ) : (
+                      "CHECK"
+                    )}
+                  </button>
+                </div>
+                {deliveryInfo.status === "undeliverable" ? (
+                  <div role="alert" className="text-[0.8125rem] lg:text-sm flex items-center gap-2 text-red-500">
+                    <X size={16} className="shrink-0" />
+                    <span className="font-medium">{deliveryMessage}</span>
+                  </div>
+                ) : (hasConfirmedPincode || checkingPincode || locatingPincode) ? (
+                  <div className="text-[0.8125rem] lg:text-sm flex items-center gap-2 text-[#1C1810]">
+                    {expressOpen ? (
+                      <Zap size={15} className="fill-[#189351] text-[#189351] shrink-0" />
+                    ) : (
+                      <Truck size={15} className={(checkingPincode || locatingPincode) ? "animate-pulse text-[#189351] shrink-0" : "text-[#189351] shrink-0"} />
+                    )}
+                    <span className="font-medium">{deliveryMessage}</span>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Nearest Store Card */}
+              {isCentralInStock && isAvailableInAnyStore && (() => {
+                const featuredStore =
+                  (dashboardStock?.store && activeVariant?.storeStock?.[dashboardStock.store.code] > 0
+                    ? availableStores.find((s) => s.code === dashboardStock.store.code)
+                    : null) ||
+                  nearbyAvailableStore ||
+                  nearestAvailableStore ||
+                  nearestStore;
+                const featuredShortName = featuredStore
+                  ? shortStoreName(getStoreDisplayName(featuredStore.name))
+                  : "Lucira Store";
+                const featuredImage =
+                  featuredStore?.image ||
+                  "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Available_Store_1.png?v=1784981054";
+                const bookTargetName = nearbyAvailableStore
+                  ? getStoreDisplayName(nearbyAvailableStore.name)
+                  : featuredStore
+                    ? getStoreDisplayName(featuredStore.name)
+                    : "Lucira";
+
+                const isDashboardStoreInStock =
+                  dashboardStock?.store && activeVariant?.storeStock?.[dashboardStock.store.code] > 0;
+                const canBookNearby = hasConfirmedPincode && nearbyAvailableStore;
+                const showAllStoresCta = hasConfirmedPincode && !nearbyAvailableStore;
+
+                const handleBookVisit = () => {
+                  pushToDataLayer({
+                    event: "promoClick",
+                    promoClick: {
+                      creative_name: "book store visit cta pdp",
+                      promo_id: String(getNumericId(activeVariant?.id) || ""),
+                      promo_name: bookTargetName,
+                      promo_position: "Product Details Section",
+                      location_id: "pdp",
+                      product_id: String(getNumericId(product?.shopifyId || product?.id) || ""),
+                      product_name: product?.title || "",
+                      sku: activeVariant?.sku || "",
+                      variant_id: String(getNumericId(activeVariant?.id) || ""),
+                      product_url: productPageUrl,
+                      product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url)),
+                      price: Number(activeVariant?.price || 0),
+                      offer_price: Number(activeVariant?.compareAtPrice || activeVariant?.price || 0),
+                    }
+                  });
+                  window.open(
+                    `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
+                      `Hi, I'd like to book a store visit at your ${bookTargetName} store for ${product?.title || ""}${productPageUrl ? ` ${productPageUrl}` : ""}`
+                    )}&type=phone_number&app_absent=0`,
+                    "_blank"
+                  );
+                };
+
+                const handleOpenStores = () => {
+                  setIsStoreDrawerOpen(true);
+                  pushToDataLayer({
+                    event: "promoClick",
+                    promoClick: {
+                      creative_name: showAllStoresCta ? "view all stores cta pdp" : "find nearest store cta pdp",
+                      promo_id: getNumericId(activeVariant?.id),
+                      promo_name: nearestStore ? getStoreDisplayName(nearestStore.name) : (availableStoreCount > 0 ? `Available in ${availableStoreCount} stores` : "Find Store"),
+                      promo_position: "Product Details Section",
+                      location_id: "pdp",
+                      product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url))
+                    }
+                  });
+                };
+
+                return (
+                  <div className="flex gap-3 xl:gap-4 bg-white border border-gray-200 rounded-[4px] p-3 xl:p-3.5 font-figtree">
+                    <div className="w-[92px] xl:w-[120px] shrink-0 self-stretch min-h-[112px] rounded-[4px] bg-gray-200 relative overflow-hidden">
+                      <Image
+                        loader={shopifyLoader}
+                        src={featuredImage}
+                        alt={featuredShortName}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0 flex flex-col justify-center items-start gap-2">
+                      <div className="flex items-start gap-1.5 text-[13px] leading-snug font-medium text-black">
+                        <Store size={15} strokeWidth={1.8} className="shrink-0 mt-[2px] text-primary" />
+                        <span>
+                          {isDashboardStoreInStock ? (
+                            <>
+                              In stock at <span className="italic font-normal">{dashboardStock.store.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => setIsStoreDrawerOpen(true)}
+                                className="ml-2 text-[12px] underline underline-offset-2 cursor-pointer"
+                              >
+                                Change
+                              </button>
+                            </>
+                          ) : !hasConfirmedPincode ? (
+                            <>Available at our <span className="italic font-normal">Lucira Store</span></>
+                          ) : canBookNearby ? (
+                            <>
+                              Nearest Store - <span className="italic font-normal">
+                                {getStoreDisplayName(nearbyAvailableStore.name)}
+                                {nearbyAvailableStore.distance !== null ? ` (${Math.round(nearbyAvailableStore.distance)}\u00a0km)` : ""}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="italic font-normal">Available, but not at nearby stores.</span>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 bg-[#ECF7F2] rounded-full pl-1.5 pr-2.5 py-1">
+                        <span className="size-[14px] rounded-full bg-[#189351] text-white flex items-center justify-center">
+                          <Check size={9} strokeWidth={3} />
+                        </span>
+                        <span className="text-[11px] leading-none font-medium text-black">Design Available</span>
+                      </div>
+
+                      {canBookNearby && otherAvailableStoreCount > 0 && (
+                        <p className="text-[12px] leading-snug font-normal text-gray-700">
+                          Also available in{" "}
+                          <button
+                            type="button"
+                            onClick={handleOpenStores}
+                            className="font-medium text-black underline underline-offset-2 hover:text-primary cursor-pointer"
+                          >
+                            {otherAvailableStoreCount} {otherAvailableStoreCount === 1 ? "other store" : "other stores"}
+                          </button>
+                        </p>
+                      )}
+
+                      <Button
+                        type="button"
+                        onClick={canBookNearby ? handleBookVisit : handleOpenStores}
+                        className="w-full h-[38px] mt-0.5 rounded-[4px] font-medium tracking-[0.03em] text-[12px] bg-primary hover:bg-[#46302D] text-white uppercase cursor-pointer"
+                      >
+                        {canBookNearby ? "Book Store Visit" : showAllStoresCta ? "View All Stores" : "Find Store"}
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })()}
               <Separator className="bg-gray-200" />
             </div>
 
