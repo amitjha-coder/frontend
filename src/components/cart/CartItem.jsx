@@ -26,6 +26,9 @@ import SocialProofBand from "@/components/common/SocialProofBand";
 import { formatMetal, realSize, sizeLabelFor, formatSizeLabel } from "@/lib/metal";
 import { apiFetch } from "@/lib/api";
 import { useDispatchInfo } from "@/hooks/useDispatchInfo";
+import { useUserPincode } from "@/hooks/useUserPincode";
+import { useCartEdd } from "@/hooks/useClickpostEdd";
+import { formatDeliveryEstimate } from "@/lib/utils";
 import DispatchTooltip from "@/components/common/DispatchTooltip";
 
 
@@ -35,6 +38,8 @@ import DispatchTooltip from "@/components/common/DispatchTooltip";
 export default function CartItem({ item, onAuthRequired, socialProof }) {
   const dispatch = useDispatch();
   const { getDispatch } = useDispatchInfo();
+  const { pincode: savedPincode } = useUserPincode();
+  const getEdd = useCartEdd(savedPincode, [item]);
   const { user, isAuthenticated } = useSelector((state) => state.user);
   const { items: allCartItems } = useSelector((state) => state.cart);
   const wishlistItems = useSelector((state) => state.wishlist.items);
@@ -144,11 +149,13 @@ export default function CartItem({ item, onAuthRequired, socialProof }) {
   const dispatchInStock = isInStock && !isBYJ;
   // Same shared config the PDP and shipping-page summary read, so the date here never drifts from either.
   const dispatchInfo = getDispatch({ inStock: dispatchInStock, leadTime: item.leadTime });
+  const eddEstimate = formatDeliveryEstimate(dispatchInfo, getEdd(item, dispatchInStock));
   // The pill keeps its own Title Case wording — it's a stock badge, not the
   // dispatch line the dashboard owns.
   const statusLabel = dispatchInStock ? "In Stock" : "Made to Order";
   const statusClass = dispatchInStock ? "text-[#189351]" : "text-[#AF7C3E]";
-  const dispatchMessage = dispatchInfo.text;
+  const dispatchMessage = eddEstimate?.shortText || dispatchInfo.text;
+  const dispatchTooltipText = eddEstimate?.tooltipText || dispatchInfo.tooltipText;
   const dispatchBgClass = dispatchInStock ? "bg-[#189351]/10" : "bg-[#AF7C3E]/10";
 
   const displayImage = isBYJ ? item.properties['_byj_preview'] : (currentVariant?.image || item.image);
@@ -550,8 +557,8 @@ export default function CartItem({ item, onAuthRequired, socialProof }) {
               <span className={`font-figtree font-medium text-[0.75rem] lg:text-[1rem] leading-none tracking-[0px] ${statusClass}`}>
                 {dispatchMessage}
               </span>
-              {dispatchInfo.tooltipText && (
-                <DispatchTooltip text={dispatchInfo.tooltipText} align="center" className={`ml-0.5 ${statusClass}`} />
+              {dispatchTooltipText && (
+                <DispatchTooltip text={dispatchTooltipText} align="center" className={`ml-0.5 ${statusClass}`} />
               )}
             </div>
           )}

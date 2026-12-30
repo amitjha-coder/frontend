@@ -461,3 +461,57 @@ export function getShippingDateValue(config, options = {}) {
   const { date } = formatDispatchMessage(config, { ...options, allowTimer: false });
   return formatDispatchDate(date, "DD/MM/YYYY");
 }
+
+function addDeliveryDaysUtc(baseDate, days, excludeSundays = true) {
+  const d = new Date(Date.UTC(baseDate.getUTCFullYear(), baseDate.getUTCMonth(), baseDate.getUTCDate()));
+  const steps = Math.max(0, Math.trunc(days) || 0);
+  for (let i = 0; i < steps; i++) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (excludeSundays && d.getUTCDay() === 0) {
+      d.setUTCDate(d.getUTCDate() + 1);
+    }
+  }
+  return d;
+}
+
+function formatFullMonthDay(date) {
+  return `${DISPATCH_MONTHS_LONG[date.getUTCMonth()]} ${date.getUTCDate()}`;
+}
+
+/**
+ * Combines Lucira's dispatch date (from formatDispatchMessage) with ClickPost's
+ * predicted transit SLA (minDays..maxDays) to produce a customer-facing delivery estimate.
+ * Returns null whenever ClickPost EDD is unavailable so callers fall back cleanly.
+ */
+export function formatDeliveryEstimate(dispatchInfo, edd) {
+  if (!dispatchInfo?.date || !edd?.eddAvailable) return null;
+  const minDays = Number(edd.minDays);
+  const maxDays = Number(edd.maxDays);
+  if (!Number.isFinite(minDays) || !Number.isFinite(maxDays) || maxDays <= 0) return null;
+
+  const maxDate = addDeliveryDaysUtc(dispatchInfo.date, Math.max(minDays, maxDays), true);
+  // Only the latest day is shown, so the promise is one clear date.
+  const dateLabel = formatFullMonthDay(maxDate);
+
+  const dispatchSummary = dispatchInfo.tooltipText || dispatchInfo.text || "";
+  return {
+    maxDate,
+    dateLabel,
+    headline: `Delivery by ${dateLabel}`,
+    shortText: `Estimated delivery by ${dateLabel}`,
+    tooltipText: dispatchSummary
+      ? `${dispatchSummary}. Estimated delivery by ${dateLabel}${edd.city ? ` in ${edd.city}` : ""}.`
+      : `Estimated delivery by ${dateLabel}${edd.city ? ` in ${edd.city}` : ""}.`,
+  };
+}
+
+/** Title-case a city string returned by the pincode master ("MUMBAI" -> "Mumbai"). */
+export function formatPincodeCity(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  return s
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
+    .join(" ");
+}

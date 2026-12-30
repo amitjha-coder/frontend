@@ -15,7 +15,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Star, Play, Info, Heart, Store, ChevronRight, Share2, Check, Copy, Loader2, X, ArrowRight, MapPin, Phone, Package, Coins, Zap } from "lucide-react";
+import { Star, Play, Info, Heart, Store, ChevronRight, Share2, Check, Copy, Loader2, X, ArrowRight, MapPin, Phone, Package, Coins, Zap, Send, Truck } from "lucide-react";
 import { BadgeCheck } from "lucide-react";
 import PriceSavingsDetails from "@/components/product/PriceSavingsDetails";
 import ProductAccordion from "@/components/product/ProductAccordion";
@@ -45,11 +45,12 @@ import { shopifyStorefrontFetch, toShopifyGid, VARIANT_PRICE_QUERY } from "@/lib
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { calculateDistance } from "@/utils/distance";
-import { cn, formatDispatchMessage, getShippingDateValue } from "@/lib/utils";
+import { cn, formatDispatchMessage, formatDeliveryEstimate, formatPincodeCity, getShippingDateValue } from "@/lib/utils";
 import { useDispatchInfo } from "@/hooks/useDispatchInfo";
 import { useExpressDelivery, formatClock } from "@/hooks/useExpressDelivery";
+import { useClickpostEdd } from "@/hooks/useClickpostEdd";
 import DispatchTooltip from "@/components/common/DispatchTooltip";
-import ExpressHurryMessage from "@/components/product/ExpressHurryMessage";
+import ExpressHurryMessage, { ExpressCountdownSubline } from "@/components/product/ExpressHurryMessage";
 import { formatSizeLabel } from "@/lib/metal";
 import {
   Drawer,
@@ -979,7 +980,8 @@ function ProductPageView({
   const [deliveryInfo, setDeliveryInfo] = useState({
     status: "idle", // idle, loading, deliverable, undeliverable
     message: "",
-    coords: null
+    coords: null,
+    city: ""
   });
   const checkedPincodeRef = useRef("");
 
@@ -1041,7 +1043,8 @@ function ProductPageView({
         setDeliveryInfo({
           status: "deliverable",
           message: dispatchMsg,
-          coords: data.data?.latitude && data.data?.longitude ? { lat: data.data.latitude, lng: data.data.longitude } : null
+          coords: data.data?.latitude && data.data?.longitude ? { lat: data.data.latitude, lng: data.data.longitude } : null,
+          city: formatPincodeCity(data.data?.city || "")
         });
         // Store in global Redux for persistence
         document.cookie = `${USER_PINCODE_COOKIE}=${pincodeToCheck}; path=/; max-age=31536000; SameSite=Lax`;
@@ -1058,7 +1061,8 @@ function ProductPageView({
         setDeliveryInfo({
           status: "undeliverable",
           message: "Sorry, we do not deliver to this pincode yet.",
-          coords: null
+          coords: null,
+          city: ""
         });
       }
     } catch (err) {
@@ -1072,11 +1076,12 @@ function ProductPageView({
     }
   }, [localPincode, calculateDispatchDate, dispatch]);
 
+  const pincodeInputRef = useRef(null);
   const resetPincodeState = useCallback(() => {
     checkedPincodeRef.current = "";
     setLocalPincode("");
     setConfirmedPincode("");
-    setDeliveryInfo({ status: "idle", message: "", coords: null });
+    setDeliveryInfo({ status: "idle", message: "", coords: null, city: "" });
     document.cookie = `${USER_PINCODE_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
     dispatch(setPincode(""));
   }, [dispatch]);
@@ -1437,12 +1442,21 @@ function ProductPageView({
     const [bestCode] = Object.entries(byStore).sort((a, b) => b[1] - a[1])[0] || [];
     return bestCode ? byCode(bestCode) : null;
   })();
+  // ClickPost Expected Date of Delivery (v2) — runs when a deliverable pincode is confirmed
+  // and 6-Hour Express is not currently open.
+  // An in-stock piece is picked up from its store, a made-to-order one from Malad (the
+  // backend default). No date without the store's pincode or before stock has loaded.
+  const { edd: clickpostEdd } = useClickpostEdd(
+    hasConfirmedPincode && deliveryInfo.status === "deliverable" ? confirmedPincode : "",
+    {
+      enabled: hasConfirmedPincode && deliveryInfo.status === "deliverable" && !expressOpen
+        && !stockLoading && (!fulfilmentStore || Boolean(fulfilmentStore.pincode)),
+      pickupPincode: fulfilmentStore?.pincode || "",
+    }
+  );
+  const confirmedCity = deliveryInfo.city || clickpostEdd?.city || "";
+
   const defaultDispatchMessage = calculateDispatchDate();
-  const deliveryMessage = deliveryInfo.status === "undeliverable"
-    ? deliveryInfo.message
-    : expressOpen
-      ? <ExpressHurryMessage closesAt={expressCheck.closesAt} deliveryHours={expressCheck.deliveryHours} />
-      : defaultDispatchMessage;
   const leadDays = parseInt(product?.productMetafields?.lead_time) || 12;
 
   // The in-stock / made-to-order line under the size picker. Read live (not via
@@ -1453,49 +1467,88 @@ function ProductPageView({
     leadTime: product?.productMetafields?.lead_time,
   });
 
+  const eddEstimate = useMemo(
+    () => (!expressOpen ? formatDeliveryEstimate(dispatchLine, clickpostEdd) : null),
+    [expressOpen, dispatchLine, clickpostEdd]
+  );
+
+  const deliveryMessage = deliveryInfo.status === "undeliverable"
+    ? deliveryInfo.message
+    : expressOpen
+      ? <ExpressHurryMessage closesAt={expressCheck.closesAt} deliveryHours={expressCheck.deliveryHours} />
+      : eddEstimate
+        ? eddEstimate.shortText
+        : defaultDispatchMessage;
+
   const renderDispatchBanner = () => {
     // Dashboard stock still loading: a placeholder instead of a stock line that
     // may flip a moment later.
     if (stockLoading) {
-      return <div className="h-[42px] lg:h-[50px] w-full rounded bg-gray-100 animate-pulse" aria-hidden="true" />;
+      return <div className="h-[58px] lg:h-[66px] w-full rounded-lg bg-gray-100 animate-pulse" aria-hidden="true" />;
     }
     if (expressOpen) {
       return (
-        <div className="bg-[#ECF7F2] border border-[#189351] text-black p-2 lg:px-4 lg:py-3 flex items-center justify-between gap-2.5 rounded text-[0.85rem] lg:text-base">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-2.5 h-2.5 bg-[#189351] rounded-full shrink-0"></span>
-            <span className="text-black" style={{ fontWeight: 500 }}>
-              <strong style={{ fontWeight: 700, color: "#189351" }}>In Stock</strong> • <strong style={{ fontWeight: 600 }}>{expressCheck.deliveryHours}-Hour Delivery to {expressCheck.pincode}</strong>
-            </span>
+        <div className="bg-[#ECF7F2] border border-[#189351] text-[#1C1810] px-3.5 py-3 flex items-center justify-between gap-3 rounded-lg">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Zap size={18} className="mt-0.5 shrink-0 fill-[#189351] text-[#189351]" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="text-[0.875rem] lg:text-[0.95rem] leading-snug">
+                <strong className="font-bold text-[#189351]">In Stock</strong>
+                <span className="mx-1.5 text-[#1C1810]">•</span>
+                <strong className="font-semibold text-[#1C1810]">{expressCheck.deliveryHours}-Hour Express Delivery</strong>
+              </div>
+              <div className="text-[0.76rem] lg:text-[0.825rem] text-[#15803D] mt-0.5 leading-snug">
+                <ExpressCountdownSubline closesAt={expressCheck.closesAt} />
+              </div>
+            </div>
           </div>
-          <DispatchTooltip text={`Order before ${formatClock(expressCheck.window.endTime)} today and it reaches you within ${expressCheck.deliveryHours} hours, sent from our ${shortStoreName(getStoreDisplayName(expressStore.name))} store.`} align="right" className="shrink-0" />
+          <DispatchTooltip
+            text={`Order before ${formatClock(expressCheck.window.endTime)} today and it reaches you within ${expressCheck.deliveryHours} hours, sent from our ${shortStoreName(getStoreDisplayName(expressStore.name))} store.`}
+            align="right"
+            className="shrink-0 text-[#1C1810]"
+          />
         </div>
       );
     }
     return isCentralInStock ? (
-      <div className="bg-[#ECF7F2] border border-[#189351] text-black rounded overflow-hidden text-[0.85rem] lg:text-base">
-        <div className="p-2 lg:px-4 lg:py-3 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-2.5 h-2.5 bg-[#189351] rounded-full shrink-0"></span>
-            <span className="font-semibold text-black" style={{ fontWeight: 500 }}>
-              {/* Stock status always shows; the estimate/countdown is
-                  what the dashboard's master toggle hides. */}
-              {dispatchLine.enabled && dispatchLine.pdpHeadline ? (
-                <>
-                  <strong style={{ fontWeight: 700, color: "#189351" }}>In Stock</strong> • <strong style={{ fontWeight: 600 }}>{dispatchLine.headline}</strong>
-                </>
-              ) : (
-                `${dispatchLine.label}.`
+      <div className="bg-[#ECF7F2] border border-[#189351] text-[#1C1810] rounded-lg overflow-hidden">
+        <div className="px-3.5 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Truck size={18} className="mt-0.5 shrink-0 text-[#189351]" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="text-[0.875rem] lg:text-[0.95rem] leading-snug">
+                {dispatchLine.enabled && (eddEstimate || dispatchLine.pdpHeadline) ? (
+                  <>
+                    <strong className="font-bold text-[#189351]">In Stock</strong>
+                    <span className="mx-1.5 text-[#1C1810]">•</span>
+                    <strong className="font-semibold text-[#1C1810]">
+                      {eddEstimate ? eddEstimate.headline : dispatchLine.headline}
+                    </strong>
+                  </>
+                ) : (
+                  <strong className="font-semibold text-[#1C1810]">{dispatchLine.label}.</strong>
+                )}
+              </div>
+              {dispatchLine.enabled && (
+                <div className="text-[0.76rem] lg:text-[0.825rem] text-[#15803D] mt-0.5 leading-snug">
+                  {eddEstimate
+                    ? `${dispatchLine.headline} · Safe & insured`
+                    : `${dispatchLine.tooltipText || "Safe & insured delivery"}`}
+                </div>
               )}
-            </span>
+            </div>
           </div>
-          {dispatchLine.enabled && dispatchLine.tooltipText && (
-            <DispatchTooltip text={dispatchLine.tooltipText} align="right" className="shrink-0" />
+          {dispatchLine.enabled && (eddEstimate?.tooltipText || dispatchLine.tooltipText) && (
+            <DispatchTooltip
+              text={eddEstimate?.tooltipText || dispatchLine.tooltipText}
+              align="right"
+              className="shrink-0 text-[#1C1810]"
+            />
           )}
         </div>
         {/* Outside the order hours: the normal estimate stays, plus when 6-hour delivery is back. */}
         {expressStore && (
-          <div className="flex items-start gap-1.5 lg:gap-2 border-t border-[#189351]/25 bg-white/60 px-2 py-1.5 lg:px-4 lg:py-2.5 text-xs lg:text-sm">
+          <div className="flex items-start gap-1.5 lg:gap-2 border-t border-[#189351]/25 bg-white/60 px-3.5 py-2 text-xs lg:text-sm">
             <Zap size={14} className="mt-0.5 shrink-0 fill-[#189351] text-[#189351]" aria-hidden="true" />
             <span>
               <strong className="font-semibold">Get it in {expressCheck.deliveryHours} hours</strong> • Order {expressOpensAt}
@@ -1504,11 +1557,37 @@ function ProductPageView({
         )}
       </div>
     ) : (
-      <div className="bg-amber-50 border border-amber-200 text-black rounded p-2 lg:px-4 lg:py-3 flex items-center gap-3 xl:flex-nowrap lg:flex-wrap text-[0.85rem] lg:text-base">
-        <span className="w-2.5 h-2.5 bg-amber-500 rounded-full"></span>
-        <span className="font-semibold xl:basis-auto lg:basis-full" style={{ fontWeight: 500 }}>
-          {dispatchLine.enabled ? dispatchLine.sentence : `${dispatchLine.label}.`}
-        </span>
+      <div className="bg-amber-50 border border-amber-200 text-[#1C1810] rounded-lg px-3.5 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <Package size={18} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
+          <div className="min-w-0">
+            <div className="text-[0.875rem] lg:text-[0.95rem] leading-snug">
+              <strong className="font-bold text-amber-700">Made to Order</strong>
+              {dispatchLine.enabled && (eddEstimate || dispatchLine.text) && (
+                <>
+                  <span className="mx-1.5 text-[#1C1810]">•</span>
+                  <strong className="font-semibold text-[#1C1810]">
+                    {eddEstimate ? eddEstimate.headline : dispatchLine.text}
+                  </strong>
+                </>
+              )}
+            </div>
+            {dispatchLine.enabled && (
+              <div className="text-[0.76rem] lg:text-[0.825rem] text-amber-800/80 mt-0.5 leading-snug">
+                {eddEstimate
+                  ? `${dispatchLine.text} · Safe & insured`
+                  : "Handcrafted for you · Safe & insured"}
+              </div>
+            )}
+          </div>
+        </div>
+        {dispatchLine.enabled && (eddEstimate?.tooltipText || dispatchLine.sentence) && (
+          <DispatchTooltip
+            text={eddEstimate?.tooltipText || dispatchLine.sentence}
+            align="right"
+            className="shrink-0 text-[#1C1810]"
+          />
+        )}
       </div>
     );
   };
@@ -3394,6 +3473,247 @@ function ProductPageView({
               </div>
             )}
 
+            <div ref={deliveryRef} className="space-y-4 mb-6">
+              {/* Pincode & Delivery */}
+              <div className="space-y-2.5 pt-1">
+                <h3 className="font-figtree text-[1.05rem] lg:text-[1.125rem] font-medium text-[#1C1810] tracking-normal">
+                  Check delivery date &amp; availability
+                </h3>
+                <div className={`flex items-center justify-between gap-2.5 h-[3.5rem] bg-white border rounded-lg px-2.5 transition-colors ${deliveryInfo.status === "undeliverable" ? "border-red-300" : "border-[#E5E0DC] focus-within:border-[#5A413F]"}`}>
+                  <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        deliveryInfo.status === "undeliverable"
+                          ? "bg-red-50 text-red-500"
+                          : hasConfirmedPincode
+                            ? "bg-[#ECF7F2] text-[#189351]"
+                            : "bg-[#F6F5F3] text-[#7A726D]"
+                      }`}
+                    >
+                      <MapPin size={18} />
+                    </span>
+                    {hasConfirmedPincode ? (
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="font-figtree font-bold text-[0.975rem] text-[#1C1810] tracking-wide tabular-nums">
+                          {localPincode}
+                        </span>
+                        {confirmedCity && (
+                          <span className="font-figtree text-[0.875rem] text-[#7A726D] truncate">
+                            {confirmedCity}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <input
+                        ref={pincodeInputRef}
+                        aria-label="Delivery pincode"
+                        autoComplete="postal-code"
+                        placeholder="Enter pincode"
+                        value={localPincode}
+                        onChange={(e) => {
+                          const value = e.target.value.replace(/\D/g, "").slice(0, 6);
+                          setLocalPincode(value);
+                          dispatch(setPincode(value));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !hasConfirmedPincode) {
+                            handlePincodeCheck(localPincode);
+                          }
+                        }}
+                        maxLength={6}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        className="w-full bg-transparent outline-none font-figtree font-medium text-sm text-[#1C1810] placeholder:text-[#7A726D]"
+                      />
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (hasConfirmedPincode) {
+                        resetPincodeState();
+                        // The field replaces the confirmed pincode on the next paint.
+                        requestAnimationFrame(() => pincodeInputRef.current?.focus());
+                        return;
+                      }
+                      if (showLocateMeAction) {
+                        handleLocateMe();
+                        return;
+                      }
+                      handlePincodeCheck(localPincode);
+                    }}
+                    disabled={checkingPincode || locatingPincode}
+                    aria-label={checkingPincode || locatingPincode ? "Checking pincode" : hasConfirmedPincode ? `Change pincode ${localPincode}` : undefined}
+                    className={`h-9 px-4 rounded-md text-xs font-figtree font-semibold uppercase tracking-wider shrink-0 transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5A413F] ${
+                      hasConfirmedPincode
+                        ? "border border-[#5A413F]/35 bg-white text-[#1C1810] hover:bg-[#F7F5F3]"
+                        : "bg-[#543C38] text-white hover:bg-[#46302D]"
+                    }`}
+                  >
+                    {checkingPincode || locatingPincode ? (
+                      <Loader2 className="animate-spin" size={16} />
+                    ) : hasConfirmedPincode ? (
+                      "CHANGE"
+                    ) : showLocateMeAction ? (
+                      <>
+                        <MapPin size={14} />
+                        LOCATE ME
+                      </>
+                    ) : (
+                      "CHECK"
+                    )}
+                  </button>
+                </div>
+                {deliveryInfo.status === "undeliverable" ? (
+                  <div role="alert" className="text-sm flex items-center gap-2 text-red-500">
+                    <X size={16} className="shrink-0" />
+                    <span className="font-medium">{deliveryMessage}</span>
+                  </div>
+                ) : (hasConfirmedPincode || checkingPincode || locatingPincode) ? (
+                  <div className="text-sm flex items-center gap-2 text-[#1C1810]">
+                    {expressOpen ? (
+                      <Zap size={15} className="fill-[#189351] text-[#189351] shrink-0" />
+                    ) : (
+                      <Truck size={15} className={(checkingPincode || locatingPincode) ? "animate-pulse text-[#189351] shrink-0" : "text-[#189351] shrink-0"} />
+                    )}
+                    <span className="font-medium">{deliveryMessage}</span>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Nearest Store Card */}
+              {isCentralInStock && isAvailableInAnyStore && (() => {
+                const featuredStore =
+                  (dashboardStock?.store && activeVariant?.storeStock?.[dashboardStock.store.code] > 0
+                    ? availableStores.find((s) => s.code === dashboardStock.store.code)
+                    : null) ||
+                  nearbyAvailableStore ||
+                  nearestAvailableStore ||
+                  nearestStore;
+                const featuredShortName = featuredStore
+                  ? shortStoreName(getStoreDisplayName(featuredStore.name))
+                  : "Lucira Store";
+                const featuredImage =
+                  featuredStore?.image ||
+                  "https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Available_Store_1.png?v=1784981054";
+                const totalStoreCount = sheetStores.length || availableStores.length;
+                const bookTargetName = nearbyAvailableStore
+                  ? getStoreDisplayName(nearbyAvailableStore.name)
+                  : featuredStore
+                    ? getStoreDisplayName(featuredStore.name)
+                    : "Lucira";
+
+                return (
+                  <div className="bg-[#FAFAFA] rounded-xl p-3.5 sm:p-4 space-y-3.5">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-lg bg-gray-200 relative overflow-hidden">
+                        <Image
+                          loader={shopifyLoader}
+                          src={featuredImage}
+                          alt={featuredShortName}
+                          fill
+                          className="object-cover"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="font-figtree text-[0.975rem] sm:text-[1.0625rem] leading-snug text-[#1C1810]">
+                          {dashboardStock?.store && activeVariant?.storeStock?.[dashboardStock.store.code] > 0 ? (
+                            <>
+                              <strong className="font-semibold text-[#189351]">In stock</strong>{" "}
+                              <span className="font-semibold">at {shortStoreName(dashboardStock.store.name)}</span>
+                            </>
+                          ) : hasConfirmedPincode && nearbyAvailableStore ? (
+                            <>
+                              <strong className="font-semibold text-[#189351]">In stock</strong>{" "}
+                              <span className="font-semibold">at {featuredShortName}</span>
+                            </>
+                          ) : !hasConfirmedPincode ? (
+                            <>
+                              <strong className="font-semibold text-[#189351]">In stock</strong>{" "}
+                              <span className="font-semibold">
+                                at {availableStoreCount} Lucira {availableStoreCount === 1 ? "Store" : "Stores"}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="font-semibold text-[#1C1810]">
+                              Available at {availableStoreCount} Lucira {availableStoreCount === 1 ? "Store" : "Stores"}
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-figtree text-[0.84rem] text-[#7A726D] mt-0.5">
+                          {hasConfirmedPincode && nearbyAvailableStore && nearbyAvailableStore.distance !== null
+                            ? `${Math.round(nearbyAvailableStore.distance)} km away`
+                            : hasConfirmedPincode && nearestAvailableStore && nearestAvailableStore.distance !== null
+                              ? `Nearest store with stock · ${Math.round(nearestAvailableStore.distance)} km away`
+                              : "Ready for pickup or live viewing"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          pushToDataLayer({
+                            event: "promoClick",
+                            promoClick: {
+                              creative_name: "book store visit cta pdp",
+                              promo_id: String(getNumericId(activeVariant?.id) || ""),
+                              promo_name: bookTargetName,
+                              promo_position: "Product Details Section",
+                              location_id: "pdp",
+                              product_id: String(getNumericId(product?.shopifyId || product?.id) || ""),
+                              product_name: product?.title || "",
+                              sku: activeVariant?.sku || "",
+                              variant_id: String(getNumericId(activeVariant?.id) || ""),
+                              product_url: productPageUrl,
+                              product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url)),
+                              price: Number(activeVariant?.price || 0),
+                              offer_price: Number(activeVariant?.compareAtPrice || activeVariant?.price || 0),
+                            }
+                          });
+                          window.open(
+                            `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
+                              `Hi, I'd like to book a store visit at your ${bookTargetName} store for ${product?.title || ""}${productPageUrl ? ` ${productPageUrl}` : ""}`
+                            )}&type=phone_number&app_absent=0`,
+                            "_blank"
+                          );
+                        }}
+                        className="flex-1 h-11 font-figtree font-semibold tracking-[0.06em] rounded-md text-xs sm:text-[0.8125rem] bg-[#543C38] hover:bg-[#46302D] text-white uppercase flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        BOOK STORE VISIT
+                      </Button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsStoreDrawerOpen(true);
+                          pushToDataLayer({
+                            event: "promoClick",
+                            promoClick: {
+                              creative_name: hasConfirmedPincode && !nearbyAvailableStore ? "view all stores cta pdp" : "find nearest store cta pdp",
+                              promo_id: getNumericId(activeVariant?.id),
+                              promo_name: nearestStore ? getStoreDisplayName(nearestStore.name) : (availableStoreCount > 0 ? `Available in ${availableStoreCount} stores` : "Find Store"),
+                              promo_position: "Product Details Section",
+                              location_id: "pdp",
+                              product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url))
+                            }
+                          });
+                        }}
+                        className="h-11 px-3.5 sm:px-4 rounded-md bg-white border border-[#5A413F]/35 hover:bg-[#FAF8F6] text-[#1C1810] font-figtree font-semibold text-xs sm:text-[0.8125rem] uppercase tracking-[0.05em] flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                      >
+                        <Store size={15} className="text-[#543C38] shrink-0" />
+                        <span>ALL {totalStoreCount} STORES</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+              <Separator />
+            </div>
+
             {/* Engraving */}
             {hasEngraving && (
               <div className="mb-6">
@@ -3566,239 +3886,6 @@ function ProductPageView({
                 </div>
               </div>
 
-              <Separator />
-            </div>
-
-            <div ref={deliveryRef} className="space-y-4 mt-4">
-              {/* Pincode & Delivery */}
-              <div className="space-y-3 pt-2">
-                <div className="relative">
-                  <Input
-                    placeholder="Enter pin code to check delivery time"
-                    value={localPincode}
-                    readOnly={hasConfirmedPincode}
-                    onChange={(e) => {
-                      const value = e.target.value.replace(/\D/g, "").slice(0, 6);
-                      setLocalPincode(value);
-                      dispatch(setPincode(value));
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !hasConfirmedPincode) {
-                        handlePincodeCheck(localPincode);
-                      }
-                    }}
-                    maxLength={6}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    className="h-[3.0625rem] bg-white border-gray-200 rounded font-figtree font-medium text-xs leading-[1.4] tracking-normal text-black placeholder:text-black pr-32 md:pr-36"
-                  />
-                  <Button
-                    onClick={() => {
-                      if (hasConfirmedPincode) {
-                        resetPincodeState();
-                        return;
-                      }
-
-                      if (showLocateMeAction) {
-                        handleLocateMe();
-                        return;
-                      }
-
-                      handlePincodeCheck(localPincode);
-                    }}
-                    disabled={checkingPincode || locatingPincode}
-                    className="h-[2.4375rem] md:h-10.5 text-xs md:text-sm px-4 md:px-6 font-figtree font-bold md:font-semibold leading-[1.4] tracking-normal uppercase rounded absolute right-1 top-1/2 transform -translate-y-1/2 bg-[#5A413F] hover:cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    {checkingPincode || locatingPincode ? (
-                      <Loader2 className="animate-spin" size={18} />
-                    ) : hasConfirmedPincode ? (
-                      "CHANGE"
-                    ) : showLocateMeAction ? (
-                      <>
-                        <MapPin size={16} />
-                        LOCATE ME
-                      </>
-                    ) : (
-                      "CHECK"
-                    )}
-                  </Button>
-                </div>
-                <div className={`text-sm flex items-center gap-2 ${deliveryInfo.status === "undeliverable" ? "text-red-500" : "text-black"}`}>
-                  {deliveryInfo.status === "undeliverable" ? (
-                    <X size={16} />
-                  ) : (
-                    <Info size={16} className={(checkingPincode || locatingPincode) ? "animate-pulse text-black" : "text-black"} />
-                  )}
-                  <span className={deliveryInfo.status === "undeliverable" ? "font-medium" : "font-normal"}>
-                    {deliveryMessage}
-                  </span>
-                </div>
-              </div>
-
-              {/* Nearest Store */}
-              {isCentralInStock && isAvailableInAnyStore && (
-                <div className="border border-gray-200 rounded-xl p-2.5 sm:p-4 flex gap-2 sm:gap-4 bg-white">
-                  {/* Left Side: Image */}
-                  <div className="w-[88px] sm:w-[110px] min-h-[72px] shrink-0 self-stretch rounded-sm bg-gray-200 relative overflow-hidden shadow-sm">
-                    <Image loader={shopifyLoader}
-                      src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/Available_Store_1.png?v=1784981054"
-                      alt="Nearest Store"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-
-                  {/* Right Side: Content */}
-                  <div className="flex-1 flex flex-col justify-center space-y-2 sm:space-y-2.5">
-                    <div className="flex items-start sm:items-center gap-1.5 sm:gap-2 min-w-0">
-                      <Store size={14} className="text-black shrink-0 mt-0.5 sm:mt-0 sm:w-[18px] sm:h-[18px]" strokeWidth={1.8} />
-                      <span className="text-xs sm:text-sm md:text-base font-bold leading-tight">
-                        {dashboardStock?.store && activeVariant?.storeStock?.[dashboardStock.store.code] > 0 ? (
-                          <>
-                            In stock at <span className="italic font-semibold text-black">{dashboardStock.store.name}</span>
-                            <button
-                              type="button"
-                              onClick={() => setIsStoreDrawerOpen(true)}
-                              className="ml-2 text-xs sm:text-sm font-semibold underline cursor-pointer"
-                            >
-                              Change
-                            </button>
-                          </>
-                        ) : !hasConfirmedPincode ? (
-                          <>Available at our <span className="italic font-semibold text-black">Lucira Store</span></>
-                        ) : nearbyAvailableStore ? (
-                          <>Nearest Store - <span className="italic font-semibold text-black">{getStoreDisplayName(nearbyAvailableStore.name)}{nearbyAvailableStore.distance !== null ? ` (${Math.round(nearbyAvailableStore.distance)}Km)` : ""}</span></>
-                        ) : (
-                          <span className="italic font-semibold text-black">Available, but not at nearby stores.</span>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 bg-[#E3F5E0] text-black px-2.5 py-1 rounded-full shrink-0 w-fit">
-                      <svg width="15" height="15" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <g clipPath="url(#clip0_2_63372)">
-                          <mask id="mask0_2_63372" style={{ maskType: "luminance" }} maskUnits="userSpaceOnUse" x="0" y="0" width="17" height="17">
-                            <path d="M8.50033 15.5832C9.43069 15.5843 10.3521 15.4016 11.2117 15.0456C12.0712 14.6895 12.8519 14.1672 13.509 13.5085C14.1676 12.8514 14.69 12.0707 15.0461 11.2112C15.4021 10.3516 15.5848 9.43021 15.5837 8.49984C15.5848 7.56948 15.4021 6.64806 15.0461 5.78852C14.69 4.92898 14.1676 4.14826 13.509 3.49122C12.8519 2.83252 12.0712 2.31015 11.2117 1.9541C10.3521 1.59806 9.43069 1.41536 8.50033 1.41651C7.56997 1.41536 6.64854 1.59806 5.789 1.9541C4.92946 2.31015 4.14875 2.83252 3.49171 3.49122C2.83301 4.14826 2.31064 4.92898 1.95459 5.78852C1.59855 6.64806 1.41585 7.56948 1.417 8.49984C1.41585 9.43021 1.59855 10.3516 1.95459 11.2112C2.31064 12.0707 2.83301 12.8514 3.49171 13.5085C4.14875 14.1672 4.92946 14.6895 5.789 15.0456C6.64854 15.4016 7.56997 15.5843 8.50033 15.5832Z" fill="white" stroke="white" strokeWidth={2} strokeLinejoin="round" />
-                            <path d="M5.66699 8.5L7.79199 10.625L12.042 6.375" stroke="black" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-                          </mask>
-                          <g mask="url(#mask0_2_63372)">
-                            <path d="M0 0H17V17H0V0Z" fill="#76D168" />
-                          </g>
-                        </g>
-                        <defs>
-                          <clipPath id="clip0_2_63372">
-                            <rect width="17" height="17" fill="white" />
-                          </clipPath>
-                        </defs>
-                      </svg>
-                      <span className="font-figtree font-semibold text-[11px] leading-none tracking-normal">Design Available</span>
-                    </div>
-
-                    {/* Buttons */}
-                    <div className="w-full">
-                      {hasConfirmedPincode && !nearbyAvailableStore ? (
-                        <Button
-                          onClick={() => {
-                            setIsStoreDrawerOpen(true);
-                            pushToDataLayer({
-                              event: "promoClick",
-                              promoClick: {
-                                creative_name: "view all stores cta pdp",
-                                promo_id: getNumericId(activeVariant?.id),
-                                promo_name: "View All Stores",
-                                promo_position: "Product Details Section",
-                                location_id: "pdp",
-                                product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url))
-                              }
-                            });
-                          }}
-                          className="w-full h-10 font-figtree font-bold leading-[1.4] tracking-normal rounded text-xs md:text-sm bg-[#5A413F] hover:bg-[#5A413F]/90 text-white uppercase flex items-center justify-center gap-2"
-                        >
-                          VIEW ALL STORES
-                        </Button>
-                      ) : hasConfirmedPincode && nearbyAvailableStore ? (
-                        <>
-                          {otherAvailableStoreCount > 0 && (
-                            <p className="text-xs text-black mb-2">
-                              Also available in {" "}
-                              <button
-                                onClick={() => {
-                                  setIsStoreDrawerOpen(true);
-                                  pushToDataLayer({
-                                    event: "promoClick",
-                                    promoClick: {
-                                      creative_name: "find nearest store cta pdp",
-                                      promo_id: getNumericId(activeVariant?.id),
-                                      promo_name: nearestStore ? getStoreDisplayName(nearestStore.name) : (availableStoreCount > 0 ? `Available in ${availableStoreCount} stores` : "Find Store"),
-                                      promo_position: "Product Details Section",
-                                      location_id: "pdp",
-                                      product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url))
-                                    }
-                                  });
-                                }}
-                                className="underline underline-offset-2 font-bold"
-                              >
-                                {otherAvailableStoreCount} {otherAvailableStoreCount === 1 ? "other store" : "other stores"}
-                              </button>
-                            </p>
-                          )}
-                          <Button
-                            onClick={() => {
-                              pushToDataLayer({
-                                event: "promoClick",
-                                promoClick: {
-                                  creative_name: "book store visit cta pdp",
-                                  promo_id: String(getNumericId(activeVariant?.id) || ""),
-                                  promo_name: getStoreDisplayName(nearbyAvailableStore.name),
-                                  promo_position: "Product Details Section",
-                                  location_id: "pdp",
-                                  product_id: String(getNumericId(product?.shopifyId || product?.id) || ""),
-                                  product_name: product?.title || "",
-                                  sku: activeVariant?.sku || "",
-                                  variant_id: String(getNumericId(activeVariant?.id) || ""),
-                                  product_url: productPageUrl,
-                                  product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url)),
-                                  price: Number(activeVariant?.price || 0),
-                                  offer_price: Number(activeVariant?.compareAtPrice || activeVariant?.price || 0),
-                                }
-                              });
-                              window.open(
-                                `https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
-                                  `Hi, I'd like to book a store visit at your ${getStoreDisplayName(nearbyAvailableStore.name)} store for ${product?.title || ""}${productPageUrl ? ` ${productPageUrl}` : ""}`
-                                )}&type=phone_number&app_absent=0`,
-                                "_blank"
-                              );
-                            }}
-                            className="w-full h-10 font-figtree font-bold leading-[1.4] tracking-normal rounded text-xs md:text-sm bg-[#5A413F] hover:bg-[#5A413F]/90 text-white uppercase flex items-center justify-center gap-2"
-                          >
-                            BOOK STORE VISIT
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          onClick={() => {
-                            setIsStoreDrawerOpen(true);
-                            pushToDataLayer({
-                              event: "promoClick",
-                              promoClick: {
-                                creative_name: "find nearest store cta pdp",
-                                promo_id: getNumericId(activeVariant?.id),
-                                promo_name: nearestStore ? getStoreDisplayName(nearestStore.name) : (availableStoreCount > 0 ? `Available in ${availableStoreCount} stores` : "Find Store"),
-                                promo_position: "Product Details Section",
-                                location_id: "pdp",
-                                product_image: getValidSrc(activeVariant?.image || getColorSpecificImage(product, activeColor) || product.featuredImage || (product.media && product.media[0]?.url))
-                              }
-                            });
-                          }}
-                          className="w-full h-10 font-figtree font-bold leading-[1.4] tracking-normal rounded text-xs md:text-sm bg-[#5A413F] hover:bg-[#5A413F]/90 text-white uppercase flex items-center justify-center gap-2"
-                        >
-                          FIND STORE
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
               <Separator />
             </div>
 
@@ -4608,72 +4695,75 @@ function ProductPageView({
           <MobileSheet.Container className="z-[499]">
             <MobileSheet.Header />
             <MobileSheet.Content>
-              <div className="h-[100dvh]">
-                <div className="flex items-center justify-between px-4 pb-6 border-b border-gray-100">
-                  <h2 className="text-lg font-bold">Store Availability</h2>
-                  <button onClick={() => setIsStoreDrawerOpen(false)} className="p-2">
-                    <X size={20} className="text-gray-400" />
+              <div className="h-[100dvh] flex flex-col bg-white">
+                <div className="flex items-center justify-between px-5 pb-4 border-b border-[#EFECE8]">
+                  <h2 className="font-figtree text-lg font-semibold text-[#1C1810]">Store Availability</h2>
+                  <button
+                    type="button"
+                    onClick={() => setIsStoreDrawerOpen(false)}
+                    className="w-8 h-8 rounded-md border border-[#E5E0DC] flex items-center justify-center text-[#5A524C] hover:bg-[#F7F6F4]"
+                    aria-label="Close"
+                  >
+                    <X size={16} />
                   </button>
                 </div>
 
-                <div className="space-y-6  overflow-y-auto h-full">
+                <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
                   {sheetStores.length > 0 ? (
                     sheetStores.map((store) => (
-                      <div key={store.id || store.shopifyId} className="border border-gray-100 rounded-xl p-5 space-y-4 bg-gray-50/50">
-                        <div className="flex justify-between items-start">
-                          <div className="space-y-1">
-                            <h3 className="font-bold text-lg">
+                      <div key={store.id || store.shopifyId} className="rounded-xl p-4 space-y-3.5 bg-[#FAFAFA]">
+                        <div className="flex justify-between items-start gap-3">
+                          <div className="min-w-0">
+                            <h3 className="font-figtree font-semibold text-[1.05rem] text-[#1C1810] leading-snug">
                               {store.displayName || `${getStoreDisplayName(store.name)}`}
                             </h3>
                             {store.distance !== null && (
-                              <div className="flex items-center gap-1.5 text-primary font-semibold text-sm">
-                                <MapPin size={14} />
-                                {Math.round(store.distance)} Km away
+                              <div className="flex items-center gap-1.5 text-[#5A413F] font-medium text-[0.84rem] mt-1">
+                                <MapPin size={14} className="shrink-0 text-[#5A413F]" />
+                                <span>{Math.round(store.distance)} km away</span>
                               </div>
                             )}
                           </div>
                           {store.isInStock ? (
-                            <div className="bg-[#E3F5E0] text-black px-3 py-1 rounded-full flex items-center gap-1.5">
-                              <div className="w-2 h-2 bg-[#76D168] rounded-full"></div>
-                              <span className="text-xs font-bold uppercase">In Stock</span>
+                            <div className="bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] px-2.5 py-1 rounded-full flex items-center gap-1.5 shrink-0">
+                              <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full" />
+                              <span className="text-[11px] font-semibold uppercase tracking-wider">In Stock</span>
                             </div>
                           ) : showShipsToStore ? (
-                            <div className="bg-amber-50 text-amber-700 px-3 py-1 rounded-full flex items-center gap-1.5 border border-amber-100">
-                              <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
-                              <span className="text-xs font-bold uppercase">Ships to Store</span>
+                            <div className="bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] px-2.5 py-1 rounded-full flex items-center gap-1.5 shrink-0">
+                              <span className="w-1.5 h-1.5 bg-[#F59E0B] rounded-full" />
+                              <span className="text-[11px] font-semibold uppercase tracking-wider">Ships to Store</span>
                             </div>
                           ) : (
-                            <div className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full flex items-center gap-1.5 border border-gray-200">
-                              <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                              <span className="text-xs font-bold uppercase">Made to Order</span>
+                            <div className="bg-gray-100 text-gray-700 border border-gray-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 shrink-0">
+                              <span className="w-1.5 h-1.5 bg-gray-400 rounded-full" />
+                              <span className="text-[11px] font-semibold uppercase tracking-wider">Made to Order</span>
                             </div>
                           )}
                         </div>
 
-                        <div className="space-y-3 pt-2">
-                          <div className="flex items-start gap-3 text-sm text-gray-600">
-                            <MapPin size={18} className="shrink-0 text-gray-400 mt-0.5" />
-                            <p className="leading-relaxed font-medium">{store.addressFormatted || `${store.address1 || store.address}, ${store.city}`}</p>
+                        <div className="space-y-2.5 text-[0.875rem]">
+                          <div className="flex items-start gap-2.5 text-[#5A524C]">
+                            <MapPin size={16} className="shrink-0 text-[#9B948F] mt-0.5" />
+                            <p className="leading-relaxed">{store.addressFormatted || `${store.address1 || store.address}, ${store.city}`}</p>
                           </div>
-                          <div className="flex items-center gap-3 text-sm text-gray-600">
-                            <Phone size={18} className="shrink-0 text-gray-400" />
-                            <p className="font-medium">{store.phone || "+91 91724 99912"}</p>
+                          <div className="flex items-center gap-2.5 text-[#5A524C]">
+                            <Phone size={16} className="shrink-0 text-[#9B948F]" />
+                            <p>{store.phone || "+91 91724 99912"}</p>
                           </div>
-                          <div className="flex items-center gap-3 text-sm text-gray-600">
-                            <Package size={18} className="shrink-0 text-gray-400" />
-                            <p className="font-medium">
-                              {store.isInStock ? (
-                                "Ready for pickup in 2-4 hours"
-                              ) : showShipsToStore ? (
-                                "Ready for pickup in 5-6 Days"
-                              ) : (
-                                `Ready for pickup in ${leadDays}-${leadDays + 3} Days`
-                              )}
+                          <div className="flex items-center gap-2.5">
+                            <Package size={16} className="shrink-0 text-[#9B948F]" />
+                            <p className={store.isInStock ? "text-[#189351] font-medium" : "text-[#5A524C]"}>
+                              {store.isInStock
+                                ? "Ready for pickup in 2-4 hours"
+                                : showShipsToStore
+                                  ? "Ready for pickup in 5-6 Days"
+                                  : `Ready for pickup in ${leadDays}-${leadDays + 3} Days`}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex flex-1 gap-3 pt-2">
+                        <div className="border-t border-[#E6E2DD] pt-3 flex items-center gap-2.5">
                           <a
                             href={`https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
                               `Hi, is the ${product?.title || ""} available to see at your ${store.displayName || getStoreDisplayName(store.name)} store?${productPageUrl ? ` ${productPageUrl}` : ""}`
@@ -4697,24 +4787,29 @@ function ProductPageView({
                                 offer_price: Number(activeVariant?.compareAtPrice || activeVariant?.price || 0),
                               });
                             }}
-                            className="h-11 aspect-square bg-[#29a319] shadow-sm border-gray-200 rounded-sm flex items-center justify-center shrink-0"
+                            className="w-10 h-10 bg-[#22C55E] hover:bg-[#16A34A] rounded-md flex items-center justify-center shrink-0 transition-colors"
+                            aria-label="WhatsApp Store"
                           >
-                            <div className="relative w-7 h-7">
+                            <div className="relative w-5 h-5">
                               <Image loader={shopifyLoader} src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/whatsapp_white.png" alt="WhatsApp" fill className="object-contain" />
                             </div>
                           </a>
-                          <Button variant="outline" className="flex-1 font-bold h-11 rounded-sm border-gray-200" asChild>
-                            <a href={`tel:${store.phone || "+917304029488"}`}>CALL STORE</a>
-                          </Button>
-                          <Button className="flex-1 font-bold h-11 rounded-sm bg-tertiary" asChild>
-                            <a
-                              href={store.mapLink || "#"}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              DIRECTIONS
-                            </a>
-                          </Button>
+                          <a
+                            href={`tel:${store.phone || "+917304029488"}`}
+                            className="flex-1 h-10 rounded-md bg-white border border-[#5A413F]/35 hover:bg-[#FAF8F6] text-[#1C1810] font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                          >
+                            <Phone size={14} className="shrink-0" />
+                            <span>CALL STORE</span>
+                          </a>
+                          <a
+                            href={store.mapLink || "#"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-1 h-10 rounded-md bg-[#543C38] hover:bg-[#46302D] text-white font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                          >
+                            <Send size={14} className="shrink-0" />
+                            <span>DIRECTIONS</span>
+                          </a>
                         </div>
                       </div>
                     ))
@@ -4737,70 +4832,68 @@ function ProductPageView({
         </MobileSheet>
       ) : (
         <Sheet open={isStoreDrawerOpen} onOpenChange={setIsStoreDrawerOpen}>
-          <SheetContent side="right" className="w-full sm:max-w-[450px] p-0 flex flex-col">
-            <SheetHeader className="p-6 border-b border-gray-100 flex flex-row items-center justify-between">
-              <SheetTitle className="text-lg font-bold">Store Availability</SheetTitle>
+          <SheetContent side="right" className="w-full sm:max-w-[460px] p-0 flex flex-col bg-white">
+            <SheetHeader className="px-6 py-5 border-b border-[#EFECE8] flex flex-row items-center justify-between">
+              <SheetTitle className="font-figtree text-lg font-semibold text-[#1C1810]">Store Availability</SheetTitle>
             </SheetHeader>
 
-            <div className="flex-1 overflow-y-auto p-6">
-              <div className="space-y-6">
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              <div className="space-y-4">
                 {sheetStores.length > 0 ? (
                   sheetStores.map((store) => (
-                    <div key={store.id || store.shopifyId} className="border border-gray-100 rounded-xl p-5 space-y-4 bg-gray-50/50">
-                      <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                          <h3 className="font-bold text-lg">
+                    <div key={store.id || store.shopifyId} className="rounded-xl p-4 sm:p-5 space-y-3.5 bg-[#FAFAFA]">
+                      <div className="flex justify-between items-start gap-3">
+                        <div className="min-w-0">
+                          <h3 className="font-figtree font-semibold text-[1.0625rem] text-[#1C1810] leading-snug">
                             {store.displayName || `${getStoreDisplayName(store.name)}`}
                           </h3>
                           {store.distance !== null && (
-                            <div className="flex items-center gap-1.5 text-primary font-semibold text-sm">
-                              <MapPin size={14} />
-                              {Math.round(store.distance)} Km away
+                            <div className="flex items-center gap-1.5 text-[#5A413F] font-medium text-[0.84rem] mt-1">
+                              <MapPin size={14} className="shrink-0 text-[#5A413F]" />
+                              <span>{Math.round(store.distance)} km away</span>
                             </div>
                           )}
                         </div>
                         {store.isInStock ? (
-                          <div className="bg-[#E3F5E0] text-black px-3 py-1 rounded-full flex items-center gap-1.5">
-                            <div className="w-2 h-2 bg-[#76D168] rounded-full"></div>
-                            <span className="text-xs font-bold uppercase">In Stock</span>
+                          <div className="bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] px-2.5 py-1 rounded-full flex items-center gap-1.5 shrink-0">
+                            <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full" />
+                            <span className="text-[11px] font-semibold uppercase tracking-wider">In Stock</span>
                           </div>
                         ) : showShipsToStore ? (
-                          <div className="bg-amber-50 text-amber-700 px-3 py-1 rounded-full flex items-center gap-1.5 border border-amber-100">
-                            <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
-                            <span className="text-xs font-bold uppercase">Ships to Store</span>
+                          <div className="bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] px-2.5 py-1 rounded-full flex items-center gap-1.5 shrink-0">
+                            <span className="w-1.5 h-1.5 bg-[#F59E0B] rounded-full" />
+                            <span className="text-[11px] font-semibold uppercase tracking-wider">Ships to Store</span>
                           </div>
                         ) : (
-                          <div className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full flex items-center gap-1.5 border border-gray-200">
-                            <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                            <span className="text-xs font-bold uppercase">Made to Order</span>
+                          <div className="bg-gray-100 text-gray-700 border border-gray-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 shrink-0">
+                            <span className="w-1.5 h-1.5 bg-gray-400 rounded-full" />
+                            <span className="text-[11px] font-semibold uppercase tracking-wider">Made to Order</span>
                           </div>
                         )}
                       </div>
 
-                      <div className="space-y-3 pt-2">
-                        <div className="flex items-start gap-3 text-sm text-gray-600">
-                          <MapPin size={18} className="shrink-0 text-gray-400 mt-0.5" />
-                          <p className="leading-relaxed font-medium">{store.addressFormatted || `${store.address1 || store.address}, ${store.city}`}</p>
+                      <div className="space-y-2.5 text-[0.875rem]">
+                        <div className="flex items-start gap-2.5 text-[#5A524C]">
+                          <MapPin size={16} className="shrink-0 text-[#9B948F] mt-0.5" />
+                          <p className="leading-relaxed">{store.addressFormatted || `${store.address1 || store.address}, ${store.city}`}</p>
                         </div>
-                        <div className="flex items-center gap-3 text-sm text-gray-600">
-                          <Phone size={18} className="shrink-0 text-gray-400" />
-                          <p className="font-medium">{store.phone || "+91 7208934782"}</p>
+                        <div className="flex items-center gap-2.5 text-[#5A524C]">
+                          <Phone size={16} className="shrink-0 text-[#9B948F]" />
+                          <p>{store.phone || "+91 7208934782"}</p>
                         </div>
-                        <div className="flex items-center gap-3 text-sm text-gray-600">
-                          <Package size={18} className="shrink-0 text-gray-400" />
-                          <p className="font-medium">
-                            {store.isInStock ? (
-                              "Ready for pickup in 2-4 hours"
-                            ) : showShipsToStore ? (
-                              "Ready for pickup in 5-6 Days"
-                            ) : (
-                              `Ready for pickup in ${leadDays}-${leadDays + 3} Days`
-                            )}
+                        <div className="flex items-center gap-2.5">
+                          <Package size={16} className="shrink-0 text-[#9B948F]" />
+                          <p className={store.isInStock ? "text-[#189351] font-medium" : "text-[#5A524C]"}>
+                            {store.isInStock
+                              ? "Ready for pickup in 2-4 hours"
+                              : showShipsToStore
+                                ? "Ready for pickup in 5-6 Days"
+                                : `Ready for pickup in ${leadDays}-${leadDays + 3} Days`}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex flex-1 gap-3 pt-2">
+                      <div className="border-t border-[#E6E2DD] pt-3 flex items-center gap-2.5">
                         <a
                           href={`https://api.whatsapp.com/send/?phone=+917304029488&text=${encodeURIComponent(
                             `Hi, is the ${product?.title || ""} available to see at your ${store.displayName || getStoreDisplayName(store.name)} store?${productPageUrl ? ` ${productPageUrl}` : ""}`
@@ -4824,24 +4917,29 @@ function ProductPageView({
                               offer_price: Number(activeVariant?.compareAtPrice || activeVariant?.price || 0),
                             });
                           }}
-                          className="h-11 aspect-square bg-[#29a319] shadow-sm border-gray-200 rounded-sm flex items-center justify-center shrink-0"
+                          className="w-10 h-10 bg-[#22C55E] hover:bg-[#16A34A] rounded-md flex items-center justify-center shrink-0 transition-colors"
+                          aria-label="WhatsApp Store"
                         >
-                          <div className="relative w-7 h-7">
+                          <div className="relative w-5 h-5">
                             <Image loader={shopifyLoader} src="https://cdn.shopify.com/s/files/1/0739/8516/3482/files/whatsapp_white.png" alt="WhatsApp" fill className="object-contain" />
                           </div>
                         </a>
-                        <Button variant="outline" className="flex-1 font-bold h-11 rounded-sm border-gray-200" asChild>
-                          <a href={`tel:${store.phone || "+917304029488"}`}>CALL STORE</a>
-                        </Button>
-                        <Button className="flex-1 font-bold h-11 rounded-sm bg-tertiary" asChild>
-                          <a
-                            href={store.mapLink || "#"}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            DIRECTIONS
-                          </a>
-                        </Button>
+                        <a
+                          href={`tel:${store.phone || "+917304029488"}`}
+                          className="flex-1 h-10 rounded-md bg-white border border-[#5A413F]/35 hover:bg-[#FAF8F6] text-[#1C1810] font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <Phone size={14} className="shrink-0" />
+                          <span>CALL STORE</span>
+                        </a>
+                        <a
+                          href={store.mapLink || "#"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 h-10 rounded-md bg-[#543C38] hover:bg-[#46302D] text-white font-figtree font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <Send size={14} className="shrink-0" />
+                          <span>DIRECTIONS</span>
+                        </a>
                       </div>
                     </div>
                   ))

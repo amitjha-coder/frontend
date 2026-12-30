@@ -48,6 +48,9 @@ import { usePincodeDeliverability } from "@/hooks/checkout/usePincodeDeliverabil
 import { useBillingAddress } from "@/hooks/checkout/useBillingAddress";
 import { useStorePickup } from "@/hooks/checkout/useStorePickup";
 import { useDispatchInfo } from "@/hooks/useDispatchInfo";
+import { useUserPincode } from "@/hooks/useUserPincode";
+import { useCartEdd } from "@/hooks/useClickpostEdd";
+import { formatDeliveryEstimate } from "@/lib/utils";
 import Image from "next/image";
 import shopifyLoader from "@/utils/shopifyLoader";
 
@@ -290,6 +293,11 @@ export default function ShippingPage() {
 
   const { isDeliverable, checkingPincode } = usePincodeDeliverability(selectedAddress?.zip, {
     enabled: deliveryMethod === "ship",
+  });
+  const { pincode: savedPincode } = useUserPincode();
+  const effectiveEddPincode = deliveryMethod === "ship" ? (selectedAddress?.zip || savedPincode || "") : "";
+  const getShippingEdd = useCartEdd(effectiveEddPincode, cartItems, {
+    enabled: deliveryMethod === "ship" && (selectedAddress?.zip ? isDeliverable : true),
   });
 
   const updateForm = (field, value) => {
@@ -943,6 +951,7 @@ export default function ShippingPage() {
                         const displayImage = isBYJ ? item.properties['_byj_preview'] : item.image;
                         // Same rule as the cart line: build-your-own is made to order.
                         const lineDispatch = getDispatch({ inStock: item.inStock && !isBYJ, leadTime: item.leadTime });
+                        const eddEstimate = formatDeliveryEstimate(lineDispatch, getShippingEdd(item, item.inStock && !isBYJ));
                         return (
                           <div key={idx} className="flex gap-4 items-center">
                             <div className="w-20 h-20 bg-[#FAFAFA] rounded-md shrink-0 p-1 flex items-center justify-center">
@@ -956,7 +965,9 @@ export default function ShippingPage() {
                                   come from the dashboard instead. */}
                               <p className="text-[0.8125rem] lg:text-[0.875rem] font-figtree text-black mb-1">{lineDispatch.label}</p>
                               <p className="text-[14px] lg:text-[1rem] font-figtree font-semibold leading-none lg:leading-normal tracking-normal text-black align-middle lg:align-baseline">
-                                {lineDispatch.text?.replace(/^Orders will be\s*/i, "").replace(/^([a-z])/, (c) => c.toUpperCase())}
+                                {eddEstimate
+                                  ? eddEstimate.shortText
+                                  : lineDispatch.text?.replace(/^Orders will be\s*/i, "").replace(/^([a-z])/, (c) => c.toUpperCase())}
                               </p>
                             </div>
                           </div>
@@ -967,7 +978,7 @@ export default function ShippingPage() {
                 )}
                 {/* Inline summary: desktop only. Mobile opens it in the bottom sheet. */}
                 <div ref={summaryRef} className="scroll-mt-16 hidden lg:block">
-                  <CheckoutSummary showItems={false} showContact={false}>
+                  <CheckoutSummary showItems={false} showContact={false} pincode={effectiveEddPincode}>
                     {/* Desktop Button - Moved inside to match cart and payment pages */}
                     <div className="hidden lg:block mt-6 pt-4 border-t border-zinc-200 sticky bottom-0 bg-white z-20 pb-4">
                     <Button
@@ -1052,7 +1063,7 @@ export default function ShippingPage() {
               <X className="size-5" />
             </button>
             <div className="overflow-y-auto px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-              <CheckoutSummary showItems={false} showContact={false} />
+              <CheckoutSummary showItems={false} showContact={false} pincode={effectiveEddPincode} />
             </div>
           </DrawerContent>
         </Drawer>

@@ -138,6 +138,14 @@ export async function getNearbyStores({ lat, lng, within = "" }) {
   return data?.stores || [];
 }
 
+/** Client-side: { "<store code>": "<pincode>" } for every website store. */
+export async function getStorePincodes() {
+  const res = await fetch(`${DASHBOARD_API_URL}/api/public/stores-nearby`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Store pincodes ${res.status}`);
+  const data = await res.json();
+  return Object.fromEntries((data?.stores || []).map((s) => [s.code, String(s.pincode || "")]));
+}
+
 /**
  * Client-side: in-hand pieces per variant per website store, for the product page.
  * Returns { lastSync, store, stores, variants: { "<variant id>": { total, byStore: { "<code>": n } } } }.

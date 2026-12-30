@@ -13,6 +13,9 @@ import CartContact from "./CartContact";
 import { formatMetal } from "@/lib/metal";
 import { apiFetch } from "@/lib/api";
 import { useDispatchInfo } from "@/hooks/useDispatchInfo";
+import { useUserPincode } from "@/hooks/useUserPincode";
+import { useCartEdd } from "@/hooks/useClickpostEdd";
+import { formatDeliveryEstimate } from "@/lib/utils";
 import { calculateCouponDiscount, getAppliedOfferLabel } from "@/lib/coupons";
 import { pushPromoClick } from "@/lib/gtm";
 import { isFreeGiftItem, isFreeGiftVariant, mapRemoteFreeGiftTiers, getCachedFreeGiftTiers, cleanId, isTierLive } from "@/lib/freeGifts";
@@ -31,6 +34,7 @@ export default function CheckoutSummary({
   onApplyCoinsWarning = null,
   mobilePaymentCoinsTheme = false,
   compactBreakdown = false,
+  pincode = "",
   children
 }) {
   const pathname = usePathname();
@@ -43,6 +47,9 @@ export default function CheckoutSummary({
     return getCachedFreeGiftTiers();
   }, [giftTiersConfig]);
   const { getDispatch } = useDispatchInfo();
+  const { pincode: savedPincode } = useUserPincode();
+  const effectiveEddPincode = pincode || savedPincode || "";
+  const getEdd = useCartEdd(effectiveEddPincode, items);
 
   const [pointsData, setPointsData] = useState(null);
   const [loadingPoints, setLoadingPoints] = useState(false);
@@ -100,12 +107,23 @@ export default function CheckoutSummary({
   // The whole order ships together, so the summary quotes the slowest line.
   const overallDispatchMessage = useMemo(() => {
     if (!items || items.length === 0) return "";
-    const mtoItems = items.filter(item => !item.inStock && item.variantId !== INSURANCE_VARIANT_ID && !item.isFreeGift);
+    // Same rule as the cart line: build-your-own is made to order.
+    const isMadeToOrder = (item) => !item.inStock || Boolean(item.properties?.['_byj_preview']);
+    const pieces = items.filter(item => item.variantId !== INSURANCE_VARIANT_ID && !item.isFreeGift);
+    const mtoItems = pieces.filter(isMadeToOrder);
     const anyMadeToOrder = mtoItems.length > 0;
     const maxLeadTime = mtoItems.reduce((max, item) => Math.max(max, Number(item.leadTime || 12)), 0);
     const info = getDispatch({ inStock: !anyMadeToOrder, leadTime: maxLeadTime || 12 });
-    return info.enabled ? info.text : "";
-  }, [items, getDispatch]);
+    if (!info.enabled) return "";
+    // Pieces can ship from different stores, so the slowest arrival is not always the
+    // slowest dispatch. One piece without a date means no date for the whole order.
+    const estimates = pieces.map((item) => {
+      const inStock = !isMadeToOrder(item);
+      return formatDeliveryEstimate(getDispatch({ inStock, leadTime: item.leadTime }), getEdd(item, inStock));
+    });
+    if (!estimates.length || estimates.some((estimate) => !estimate)) return info.text;
+    return estimates.reduce((latest, estimate) => (estimate.maxDate > latest.maxDate ? estimate : latest)).shortText;
+  }, [items, getDispatch, getEdd]);
 
   // Calculate Diamond Total for Offers (Bracelet)
   const diamondTotalForOffer = useMemo(() => {
@@ -480,11 +498,14 @@ export default function CheckoutSummary({
                   {(() => {
                     const lineDispatch = getDispatch({ inStock: item.inStock && !isBYJ, leadTime: item.leadTime });
                     if (!lineDispatch.enabled || !lineDispatch.text) return null;
+                    const eddEstimate = formatDeliveryEstimate(lineDispatch, getEdd(item, item.inStock && !isBYJ));
                     return (
                       <div className="bg-zinc-50 p-2 rounded-md flex items-center gap-2 mt-2">
                         <Truck size={14} className="text-black" />
                         <span className="text-[0.625rem] font-medium text-black tracking-tight">
-                          {lineDispatch.text?.replace(/^Orders will be\s*/i, "").replace(/^([a-z])/, (c) => c.toUpperCase())}
+                          {eddEstimate
+                            ? eddEstimate.shortText
+                            : lineDispatch.text?.replace(/^Orders will be\s*/i, "").replace(/^([a-z])/, (c) => c.toUpperCase())}
                         </span>
                       </div>
                     );
