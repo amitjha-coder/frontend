@@ -3594,7 +3594,7 @@ function ProductPageView({
 
             {/* Features */}
             <div className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-2 gap-y-4 gap-x-4 xl:gap-x-5 py-1 text-[12px] 2xl:text-sm font-medium text-black">
+              <div className="grid grid-cols-2 md:grid-cols-2 gap-y-3.5 gap-x-4 xl:gap-x-5 py-1 text-[11.5px] 2xl:text-[12.5px] font-medium text-[#2B2321]">
                 <Feature
                   icon={
                     <svg width="22" height="22" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -3625,7 +3625,7 @@ function ProductPageView({
                       <path d="M18.3917 21.1248C20.2953 19.8642 21.6962 17.9755 22.3501 15.788C23.004 13.6005 22.8694 11.2529 21.9699 9.15437C21.0704 7.05588 19.463 5.33961 17.4279 4.30473C15.3927 3.26984 13.0589 2.98199 10.8333 3.49135M22.2083 21.1248H18.3917V17.3331M7.58333 4.89209C5.68631 6.15733 4.29275 8.04743 3.64498 10.2337C2.99721 12.42 3.13622 14.7642 4.03782 16.8586C4.93942 18.9531 6.54659 20.6652 8.57984 21.6974C10.6131 22.7296 12.9438 23.0165 15.1667 22.5082M3.79167 4.89209H7.58333V8.66643" stroke="#5A413F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   }
-                  text="Lifetime exchange and 100% value guarantee"
+                  text="Lifetime Exchange and 100% Value Guarantee"
                 />
                 <Feature
                   icon={
@@ -5108,7 +5108,7 @@ function ExploreCard({ title, description, action, img, url, onClick }) {
 function Feature({ icon, text }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="shrink-0 [&>svg]:size-[20px]">{icon}</div>
+      <div className="shrink-0 [&>svg]:size-[18px]">{icon}</div>
       <span className="leading-snug text-balance">{text}</span>
     </div>
   );
