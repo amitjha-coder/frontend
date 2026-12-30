@@ -39,6 +39,13 @@ const APP_BADGES = [
   },
 ];
 
+// Shared by the mobile and desktop footers.
+const PLAN_LINKS = [
+  { href: "/pages/double-gold-rate-protection", label: "Double Gold Rate Protection" },
+  { href: "/schemes", label: "9+1 Scheme" },
+  { href: "/collections/jewellery-on-emi", label: "Jewelry on EMI" },
+];
+
 // Store badges shown in the footer. Same next/image + shopifyLoader structure as the footer logo,
 // so the CDN serves width-based variants (?width=180 1x, ?width=360 2x) instead of Next's optimizer.
 // Each badge click pushes a `promoClick` dataLayer event (same shape as the
@@ -219,6 +226,20 @@ export default function Footer() {
                 </AccordionContent>
               </AccordionItem>
 
+              {/* PLANS & EMI */}
+              <AccordionItem value="plans" className="border-b border-white/10">
+                <AccordionTrigger className="py-5 font-abhaya text-lg font-bold hover:no-underline">
+                  Plans & EMI
+                </AccordionTrigger>
+                <AccordionContent className="pb-6">
+                  <ul className="grid grid-cols-2 gap-y-3 gap-x-4 font-figtree text-[13px]">
+                    {PLAN_LINKS.map((link) => (
+                      <li key={link.href}><Link prefetch={false} href={link.href}>{link.label}</Link></li>
+                    ))}
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
+
               {/* HELP */}
               <AccordionItem value="help" className="border-b border-white/10">
                 <AccordionTrigger className="py-5 font-abhaya text-lg font-bold hover:no-underline">
@@ -380,6 +401,15 @@ export default function Footer() {
                 <li><Link prefetch={false} href="/pages/supplier-code-of-conduct">Supplier Code of Conduct</Link></li>
                 <li><Link prefetch={false} href="/pages/accessibility-statement">Accessibility Statement</Link></li>
               </ul>
+
+              <div className="mt-8">
+                <h4 className="mb-4 text-lg font-extrabold font-abhaya">Plans & EMI</h4>
+                <ul className="space-y-2.5 text-sm text-white font-figtree">
+                  {PLAN_LINKS.map((link) => (
+                    <li key={link.href}><Link prefetch={false} href={link.href}>{link.label}</Link></li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
             {/* HELP */}

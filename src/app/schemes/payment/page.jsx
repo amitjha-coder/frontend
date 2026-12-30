@@ -131,28 +131,33 @@ export default function SchemePaymentPage() {
         throw new Error("Unable to load Razorpay checkout");
       }
 
-      // One-time payment for the first installment. No autopay: later months are paid
-      // by the customer from My Account → Schemes.
-      const order = await apiFetch("/api/schemes/razorpay/enrollment-order", {
+      const subscriptionRes = await apiFetch("/api/schemes/razorpay/subscription", {
         method: "POST",
         body: JSON.stringify({
-          amount: Number(enrollment.amount),
+          amount: enrollment.amount,
+          tenure: 9,
           customer_mobile: user?.phone || user?.mobile,
           customer_name: user?.name,
+          customer_email: user?.email,
+          customer: {
+            mobile: user?.phone || user?.mobile,
+            name: user?.name,
+            email: user?.email,
+          },
         }),
       });
 
-      if (!order?.order_id) {
-        throw new Error(order?.error || "Could not start the payment. Please try again.");
+      const subscriptionData = subscriptionRes;
+
+      if (!subscriptionData.subscription_id) {
+        throw new Error("No subscription created");
       }
 
       const options = {
-        key: order.key_id,
-        order_id: order.order_id,
-        amount: order.amount,
-        currency: order.currency,
+        key: subscriptionData.key_id,
+        subscription_id: subscriptionData.subscription_id,
         name: "Lucira Jewelry",
-        description: "Vault of Dreams · 1st installment",
+        description: "Vault of Dreams Scheme",
         prefill: {
           name: user?.name || user?.phone || user?.mobile || "",
           contact: user?.phone || user?.mobile,
@@ -167,7 +172,7 @@ export default function SchemePaymentPage() {
               method: "POST",
               body: JSON.stringify({
                 razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_order_id: response.razorpay_order_id,
+                razorpay_subscription_id: response.razorpay_subscription_id,
                 razorpay_signature: response.razorpay_signature,
               }),
             });
@@ -196,6 +201,7 @@ export default function SchemePaymentPage() {
               max_installment_amount: MAX_INSTALLMENT_AMOUNT,
               nominee: !!enrollment.nominee_name,
               nominee_age: enrollment.nominee_age,
+              subscription_id: response.razorpay_subscription_id
             };
 
             const ornaEnrollRes = await createOrnaverseEnrollment(enrollmentPayload);
@@ -267,7 +273,7 @@ export default function SchemePaymentPage() {
                 pincode: enrollment.pincode || "N/A",
                 city: enrollment.city || "N/A",
                 state: enrollment.state || "N/A",
-                razorpay_order_id: response.razorpay_order_id,
+                razorpay_subscription_id: response.razorpay_subscription_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 ornaverse_enrollment_id: ornaEnrollId,
               }),
@@ -281,6 +287,7 @@ export default function SchemePaymentPage() {
               customer: { ...user, party_id: enrollment.party_id },
               payment_status: "success",
               payment_verified: true,
+              subscription: { id: response.razorpay_subscription_id },
               razorpay_payment: response,
               enrollment_payload: enrollmentPayload,
               enrollment_result: ornaEnrollRes,
@@ -351,7 +358,7 @@ export default function SchemePaymentPage() {
           <div className="flex flex-wrap items-center gap-3 text-xs text-[#6f5a55]">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#d9cbc5] bg-white/90 px-3 py-1.5 shadow-sm">
               <ShieldCheck size={14} />
-              Secure payment, no auto-debit
+              Secure monthly auto-debit
             </span>
             <span className="hidden items-center gap-2 rounded-full border border-[#d9cbc5] bg-white/90 px-3 py-1.5 shadow-sm md:inline-flex">
               <BadgeCheck size={14} />
@@ -369,7 +376,7 @@ export default function SchemePaymentPage() {
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6f625f] md:mt-3 md:text-base md:leading-7">
                 Choose a payment method and confirm your monthly premium.
                 <span className="hidden md:inline">
-                  {" "}Your selected amount stays the same for all 9 months.
+                  {" "}Your selected amount is locked in for this subscription and will be used for Razorpay checkout.
                 </span>
               </p>
             </div>
@@ -412,7 +419,7 @@ export default function SchemePaymentPage() {
             <div className="flex items-end justify-between gap-4">
               <div>
                 <h2 className="text-lg font-semibold tracking-tight text-[#211815] md:text-xl">Payment methods</h2>
-                <p className="mt-1 text-sm text-[#756661]">Pick how you want to pay the first month.</p>
+                <p className="mt-1 text-sm text-[#756661]">Pick your preferred way to pay now and continue monthly after activation.</p>
               </div>
             </div>
 
@@ -476,12 +483,12 @@ export default function SchemePaymentPage() {
                     <ShieldCheck size={18} />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-[#1f1816]">Next months</p>
-                    <p className="text-xs text-[#8a7a75]">You pay each month yourself</p>
+                    <p className="text-sm font-medium text-[#1f1816]">Auto-renew</p>
+                    <p className="text-xs text-[#8a7a75]">Recurring monthly subscription</p>
                   </div>
                 </div>
                 <p className="mt-4 text-sm leading-6 text-[#6f625f]">
-                  Nothing is deducted automatically. Pay each month from My Account → Schemes when it is due.
+                  After this payment, future deductions continue monthly without you having to re-enter the amount.
                 </p>
               </div>
             </div>
@@ -511,7 +518,7 @@ export default function SchemePaymentPage() {
                     </div>
                     <div className="flex items-center justify-between text-sm md:text-base">
                       <span className="text-[#6f625f]">Payment cycle</span>
-                      <span className="font-semibold text-[#201815]">Monthly, paid by you</span>
+                      <span className="font-semibold text-[#201815]">Monthly subscription</span>
                     </div>
                     <div className="flex items-center justify-between text-sm md:text-base">
                       <span className="text-[#6f625f]">Method</span>
@@ -532,7 +539,7 @@ export default function SchemePaymentPage() {
                   <div className="mt-3 flex items-start gap-3 rounded-2xl border border-[#eadfd9] bg-[#fffdfc] px-4 py-3">
                     <ShieldCheck className="mt-0.5 shrink-0 text-primary" size={18} />
                     <p className="text-xs leading-6 text-[#7b6d68]">
-                      Secure Razorpay checkout. You are paying the first month only. Pay the next months from My Account → Schemes; nothing is deducted automatically.
+                      Secure Razorpay checkout. Your monthly scheme amount stays fixed for this subscription and will be charged automatically each month.
                     </p>
                   </div>
                 </div>
