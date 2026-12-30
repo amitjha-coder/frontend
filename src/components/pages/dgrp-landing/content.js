@@ -20,8 +20,8 @@ export const DGRP_BANNERS = [
     subtitle: "",
     alt: "Double Gold Rate Protection: lock today's gold rate with 10%",
     url: "/collections/dgrp-collection",
-    desktopImage: `${SHOPIFY_FILES}/DGRP-Desktop_jpg.jpg?v=1796298492`,
-    mobileImage: `${SHOPIFY_FILES}/DGRP-Mobile_jpg.jpg?v=1796298492`,
+    desktopImage: `${SHOPIFY_FILES}/DGRP-Desktop_jpg_57ee9181-1dd1-4e3b-a0d4-f14c26b65089.jpg?v=1798631258`,
+    mobileImage: `${SHOPIFY_FILES}/DGRP-Mobile_jpg_aa1661ac-1bf4-460d-a3ea-3fd5bb8a72a0.jpg?v=1798631258`,
   },
 ];
 
