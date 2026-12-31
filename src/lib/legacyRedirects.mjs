@@ -77,6 +77,8 @@ export const LEGACY_REDIRECTS = [
   ['/pages/shipping-policy-1', '/pages/shipping-policy'],
   ['/pages/mordern-slavery-policy', '/pages/modern-slavery-policy'],
   ['/pages/lucira-jewellers-modern-slavery-and-human-trafficking-policy', '/pages/modern-slavery-policy'],
+  // Renamed article: older blogs and search results still link to the 2026 URL.
+  ['/blogs/stories/solitaire-diamond-price-guide-india-2026', '/blogs/stories/solitaire-diamond-price-guide-india-2027'],
 ];
 
 const handlesUnder = (prefix) =>
