@@ -1,6 +1,7 @@
 import { getAllPages } from "@/lib/pages";
 import { buildUrlset, xmlResponse, dedupeByUrl } from "@/lib/sitemapXml";
 import { REDIRECTED_PAGE_HANDLES } from "@/lib/legacyRedirects.mjs";
+import { isNoindexPage } from "@/lib/seo/noindexPages";
 
 export const dynamic = "force-static";
 
@@ -47,7 +48,8 @@ export async function GET() {
   });
 
   const pageEntries = pages
-    .filter((page) => !isRatePage(page.handle) && !REDIRECTED_HANDLES.has(page.handle))
+    // NOINDEX list (lib/seo/noindexPages.js): a noindex page does not belong in the sitemap.
+    .filter((page) => !isRatePage(page.handle) && !REDIRECTED_HANDLES.has(page.handle) && !isNoindexPage(page.handle))
     .map((page) => ({
       url: `${BASE_URL}/pages/${page.handle}`,
       lastModified: new Date(),
