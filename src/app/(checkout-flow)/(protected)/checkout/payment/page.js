@@ -415,13 +415,26 @@ export default function PaymentPage() {
     (list) =>
       list.map((item) => {
         const isRTS = (item.inStock === true || item.inStock === "true") && !item.properties?.["_byj_preview"];
+        const shippingDate = getShippingDateValue(dispatchConfig, {
+          inStock: isRTS,
+          leadTime: item.leadTime,
+        });
+        const nextProps = { ...(item.properties || {}) };
+        if (!isRTS) {
+          delete nextProps["_Store Code"];
+          delete nextProps["_Store Name"];
+          delete nextProps["_Order Status"];
+          delete nextProps["Delivery Type"];
+          nextProps["Order Status"] = "MTO";
+        } else {
+          nextProps["Order Status"] = "RTS";
+        }
         return {
           ...item,
+          inStock: isRTS,
           orderStatus: isRTS ? "RTS" : "MTO",
-          shippingDate: getShippingDateValue(dispatchConfig, {
-            inStock: isRTS,
-            leadTime: item.leadTime,
-          }),
+          shippingDate,
+          properties: nextProps,
         };
       }),
     [dispatchConfig]
@@ -484,6 +497,23 @@ export default function PaymentPage() {
     };
     checkDelivery();
   }, [router]);
+
+  // Re-check live store stock & metal rates right when the shopper lands on Payment,
+  // so an older cart whose in-stock piece sold out flips to Made-to-Order with the
+  // updated dispatch date BEFORE they click Pay.
+  const hasRefreshedCheckoutStock = useRef(false);
+  useEffect(() => {
+    if (hasRefreshedCheckoutStock.current) return;
+    hasRefreshedCheckoutStock.current = true;
+    dispatch(repriceCartForCheckout({ userId: user?.id }))
+      .unwrap()
+      .then((res) => {
+        if (res?.flippedToMto?.length > 0) {
+          toast.info("Item availability was updated — please check the refreshed dispatch date before paying.");
+        }
+      })
+      .catch(() => {});
+  }, [dispatch, user?.id]);
 
   const partialCodDetails = useMemo(() => {
     const total = Math.max(0, Number(finalAmount || 0));

@@ -111,6 +111,15 @@ export const mapShopifyCart = (cart, backendCart = null) => {
       const isInsurance = variantId === "gid://shopify/ProductVariant/47709366026458";
       const computedQuantity = (inStock && !isFreeGift && !isInsurance) ? 1 : node.quantity;
 
+      const mergedProperties = { ...shopifyProperties, ...(backendItem?.properties || {}) };
+      if (!inStock || backendItem?.orderStatus === "MTO") {
+        delete mergedProperties["_Store Code"];
+        delete mergedProperties["_Store Name"];
+        delete mergedProperties["_Order Status"];
+        delete mergedProperties["Delivery Type"];
+        mergedProperties["Order Status"] = "MTO";
+      }
+
       return {
         lineId: node.id,
         variantId,
@@ -127,6 +136,7 @@ export const mapShopifyCart = (cart, backendCart = null) => {
         altText: node.merchandise.image?.altText,
         productId: node.merchandise.product.id,
         inStock,
+        orderStatus: !inStock ? "MTO" : (backendItem?.orderStatus || "RTS"),
         isFreeGift,
         category: backendItem?.category || backendItem?.type || "",
         estDelivery: backendItem?.estDelivery || null,
@@ -156,7 +166,7 @@ export const mapShopifyCart = (cart, backendCart = null) => {
         karat: backendItem?.karat || fallbackKarat || null,
         size: backendItem?.size || shopifySize || parsedTitle,
         variantOptions: backendItem?.variantOptions || [],
-        properties: { ...shopifyProperties, ...(backendItem?.properties || {}) },
+        properties: mergedProperties,
       };
     }) || [];
 
@@ -217,6 +227,7 @@ export const mapShopifyCart = (cart, backendCart = null) => {
           altText: bItem.title,
           productId: bItem.productId || bItem.id,
           inStock: bItem.inStock !== undefined ? bItem.inStock : true,
+          orderStatus: bItem.orderStatus || (bItem.inStock === false || bItem.inStock === "false" ? "MTO" : "RTS"),
           isFreeGift: bItem.isFreeGift || false,
           category: bItem.category || bItem.type || "",
           goldWeight: bItem.goldWeight || 0,
@@ -1012,6 +1023,8 @@ export const repriceCartForCheckout = createAsyncThunk(
     // below will find the prices already settled, so this is the only place the
     // change is observable.
     let pricesChanged = false;
+    let stockChanged = false;
+    let flippedToMto = [];
     try {
       const repriced = await apiFetch("/api/cart/checkout", {
         method: "POST",
@@ -1022,12 +1035,14 @@ export const repriceCartForCheckout = createAsyncThunk(
         })
       });
       pricesChanged = Boolean(repriced?.pricesChanged);
+      stockChanged = Boolean(repriced?.stockChanged);
+      flippedToMto = Array.isArray(repriced?.flippedToMto) ? repriced.flippedToMto : [];
     } catch (e) {
       console.error("repriceCartForCheckout backend error:", e);
     }
 
     const result = await dispatch(fetchCart({ userId: finalUserId, context })).unwrap();
-    return { ...result, pricesChanged };
+    return { ...result, pricesChanged, stockChanged, flippedToMto };
   }
 );
 
