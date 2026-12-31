@@ -1,18 +1,33 @@
-// Rate pages that must NOT be indexed by search engines: "noindex, nofollow".
+// Pages that must NOT be indexed by search engines: "noindex, nofollow".
+// Two lists: utility / test pages (first), then the rate pages.
 //
-// Source: Lucira_Rate_Pages_FINAL_KEEP30_NOINDEX1148.xlsx, sheet "NOINDEX-NOFOLLOW 1148"
+// Rate pages source: Lucira_Rate_Pages_FINAL_KEEP30_NOINDEX1148.xlsx, sheet "NOINDEX-NOFOLLOW 1148"
 // (1148 pages: 382 gold, 383 silver, 383 platinum; added 22 Dec 2026). The 30 pages on the
 // "KEEP 30" sheet are not in this list and stay indexable.
 //
 // Used by:
 //   - app/(frontend)/pages/[handle]/page.js  -> <meta name="robots" content="noindex, nofollow">
 //   - proxy.js                              -> X-Robots-Tag: noindex, nofollow response header
-//   - app/sitemap-*-rate.xml                -> left out of the sitemaps
+//   - app/sitemap-pages.xml, app/sitemap-*-rate.xml, /pages/sitemap -> left out of the sitemaps
+//   - app/(frontend)/pages/store-giveaway/layout.jsx sets its own robots meta (it has its own route)
 // Do NOT also block these in robots.txt: a blocked page is never crawled, so Google never sees the noindex.
 //
 // To change the list: edit the handles below (Shopify page handle = the part after /pages/).
 
+// Utility, leftover and test pages (added 30 Dec 2026).
+const NOINDEX_UTILITY_HANDLES = [
+  "search-results",
+  "search-results-page",
+  "search-results-1",
+  "rapid-search-results",
+  "thankyou",
+  "only-text",
+  "store-giveaway",
+  "test-city-gold-rate",
+];
+
 export const NOINDEX_PAGE_HANDLES = new Set([
+  ...NOINDEX_UTILITY_HANDLES,
   "abohar-gold-rate-today",
   "abohar-platinum-rate-today",
   "abohar-silver-rate-today",

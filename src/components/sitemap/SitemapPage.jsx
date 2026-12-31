@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getAllCollectionsForSitemap } from "@/lib/shopify";
 import { getAllArticlesForSitemap } from "@/lib/blogs";
 import { getAllPages } from "@/lib/pages";
+import { isNoindexPage } from "@/lib/seo/noindexPages";
 
 // ─── Hardcoded/Manual Sections (kept from original) ─────────────────────────
 
@@ -713,7 +714,8 @@ export default async function SitemapPage() {
     {
       section: "PAGES",
       url: null,
-      columns: splitIntoColumns(pages, "Page", 25)
+      // Noindex pages (lib/seo/noindexPages.js) are not linked from here.
+      columns: splitIntoColumns(pages.filter((page) => !isNoindexPage(page.handle)), "Page", 25)
     },
     {
       section: "STORIES",
