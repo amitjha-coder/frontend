@@ -22,7 +22,8 @@ import { isFreeGiftItem, isFreeGiftVariant, mapRemoteFreeGiftTiers, getCachedFre
 // Prefer productId — that's the field carts/wishlists/orders key on (backend normalizes to numeric).
 const getItemProductId = (item) => item.productId || item.shopifyId || item.id || item.handle || "";
 
-import { removeFromCart, removeMultipleFromCart, getSessionId } from "@/redux/features/cart/cartSlice";
+import { removeFromCart, removeMultipleFromCart, getSessionId, repriceCartForCheckout } from "@/redux/features/cart/cartSlice";
+import { toast } from "react-toastify";
 
 
 const INSURANCE_VARIANT_ID = "gid://shopify/ProductVariant/47709366026458";
@@ -60,6 +61,22 @@ export default function CartPage() {
       localStorage.removeItem("auth_redirect_path");
     }
   }, []);
+
+  // Re-check live store stock & metal rates when opening the Cart page so any
+  // older RTS item whose store sold out flips to Made to Order right on Cart.
+  const hasRefreshedCartStock = useRef(false);
+  useEffect(() => {
+    if (hasRefreshedCartStock.current) return;
+    hasRefreshedCartStock.current = true;
+    dispatch(repriceCartForCheckout({ userId: user?.id }))
+      .unwrap()
+      .then((res) => {
+        if (res?.flippedToMto?.length > 0) {
+          toast.info("Item availability was updated — dispatch date has been refreshed in your cart.");
+        }
+      })
+      .catch(() => {});
+  }, [dispatch, user?.id]);
 
   // Webhook: Track cart visit for returning / direct landing users with 30-min deduplication
   const visitTrackedRef = useRef(false);
